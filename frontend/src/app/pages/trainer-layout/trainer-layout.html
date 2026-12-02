@@ -1,0 +1,34 @@
+<div class="trainer-shell" [class.open]="menuOpen()" [attr.data-sidebar-mode]="preferences().sidebarMode">
+  <aside class="sidebar" [class.always-open]="preferences().sidebarMode === 'expanded'" [class.always-closed]="preferences().sidebarMode === 'collapsed'" aria-label="{{ 'Trainer navigation' | t }}">
+    <div class="brand">
+      <a class="brand-link" routerLink="/trainer" (click)="closeMenu()" aria-label="Pulse trainer overview">
+        <span class="mark" aria-hidden="true">P</span><span class="brand-name">Pulse <small>TRAINER</small></span>
+      </a>
+      <button class="close-menu" type="button" [attr.aria-label]="'Close menu' | t" (click)="closeMenu()"><app-icon name="close" [size]="20" /></button>
+    </div>
+    <nav>
+      @for (item of navItems; track item.path) {
+        <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/trainer' }" (click)="closeMenu()">
+          <app-icon [name]="item.icon" [size]="20" /><span>{{ item.label | t }}</span>
+        </a>
+      }
+    </nav>
+    <p class="foot">Pulse · TRAINER</p>
+  </aside>
+  <button class="scrim" type="button" [attr.aria-label]="'Close menu' | t" (click)="closeMenu()"></button>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="burger" [attr.aria-label]="'Open menu' | t" (click)="toggleMenu()"><app-icon name="menu" [size]="22" /></button>
+      <div class="heading"><h1>{{ pageTitle() | t }}</h1><p>{{ auth.trainer()?.fullName }}</p></div>
+      <div class="account">
+        <a class="account-profile" routerLink="/trainer/profile" [attr.aria-label]="'Open profile' | t" (click)="closeMenu()">
+        <span class="avatar">{{ auth.initials() }}</span>
+        <span class="name">{{ auth.trainer()?.fullName }}</span>
+        </a>
+        <button type="button" class="logout" (click)="logout()">{{ 'Log out' | t }}</button>
+      </div>
+    </header>
+    <main class="content"><router-outlet /></main>
+  </div>
+</div>

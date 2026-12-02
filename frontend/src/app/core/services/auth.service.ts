@@ -10,12 +10,12 @@ export interface User {
   birthDate: string;
 }
 
-export interface DoctorAccount {
+export interface TrainerAccount {
   id: number;
   fullName: string;
   email: string;
-  specialty: string | null;
-  licenseNumber?: string;
+  trainingFocus: string | null;
+  qualificationReference: string;
 }
 
 export interface RegisterData {
@@ -32,20 +32,20 @@ export interface AccountUpdateData {
   newPassword?: string;
 }
 
-export type AuthResult = { ok: true; role: 'patient' | 'doctor' | 'admin' } | { ok: false; error: string };
+export type AuthResult = { ok: true; role: 'member' | 'trainer' | 'admin' } | { ok: false; error: string };
 
 /** Shapes returned by the FastAPI backend (backend/app/schemas/auth.py). */
 interface ApiUser { user_id: number; full_name: string; email: string; birth_date: string }
-interface TokenResponse { access_token: string; token_type: string; role?: 'patient' | 'admin'; user: ApiUser }
-interface ApiDoctor { doctor_id: number; full_name: string; email: string; specialty: string | null; license_number: string }
-interface DoctorTokenResponse { access_token: string; token_type: string; doctor: ApiDoctor }
+interface TokenResponse { access_token: string; token_type: string; role?: 'member' | 'patient' | 'admin'; user: ApiUser }
+interface ApiTrainer { trainer_id: number; full_name: string; email: string; training_focus: string | null; qualification_reference: string }
+interface TrainerTokenResponse { access_token: string; token_type: string; trainer: ApiTrainer }
 
 type Session =
-  | { token: string; role: 'patient' | 'admin'; user: User }
-  | { token: string; role: 'doctor'; doctor: DoctorAccount };
+  | { token: string; role: 'member' | 'admin'; user: User }
+  | { token: string; role: 'trainer'; trainer: TrainerAccount };
 
 const SESSION_KEY = 'pulse.session';
-const DOCTOR_SESSION_KEY = 'pulse.doctor.session';
+const TRAINER_SESSION_KEY = 'pulse.trainer.session';
 const ACTIVE_ROLE_KEY = 'pulse.active-role';
 
 /**
@@ -65,13 +65,13 @@ export class AuthService {
   readonly role = computed(() => this._session()?.role ?? null);
   readonly user = computed(() => {
     const session = this._session();
-    return session && session.role !== 'doctor' ? session.user : null;
+    return session && session.role !== 'trainer' ? session.user : null;
   });
-  readonly doctor = computed(() => {
+  readonly trainer = computed(() => {
     const session = this._session();
-    return session?.role === 'doctor' ? session.doctor : null;
+    return session?.role === 'trainer' ? session.trainer : null;
   });
-  readonly accountName = computed(() => this.user()?.fullName ?? this.doctor()?.fullName ?? '');
+  readonly accountName = computed(() => this.user()?.fullName ?? this.trainer()?.fullName ?? '');
   readonly token = computed(() => this._session()?.token ?? null);
   readonly isLoggedIn = computed(() => this._session() !== null);
   readonly initials = computed(() => {
@@ -95,26 +95,26 @@ export class AuthService {
     }, 'Login failed. Please try again.');
   }
 
-  async loginDoctor(email: string, password: string): Promise<AuthResult> {
+  async loginTrainer(email: string, password: string): Promise<AuthResult> {
     try {
-      const result = await firstValueFrom(this.http.post<DoctorTokenResponse>(`${this.base}/auth/doctor/login`, {
+      const result = await firstValueFrom(this.http.post<TrainerTokenResponse>(`${this.base}/auth/trainer/login`, {
         email: email.trim().toLowerCase(),
         password,
       }));
       this.activateSession({
         token: result.access_token,
-        role: 'doctor',
-        doctor: {
-          id: result.doctor.doctor_id,
-          fullName: result.doctor.full_name,
-          email: result.doctor.email,
-          specialty: result.doctor.specialty,
-          licenseNumber: result.doctor.license_number,
+        role: 'trainer',
+        trainer: {
+          id: result.trainer.trainer_id,
+          fullName: result.trainer.full_name,
+          email: result.trainer.email,
+          trainingFocus: result.trainer.training_focus,
+          qualificationReference: result.trainer.qualification_reference,
         },
       });
-      return { ok: true, role: 'doctor' };
+      return { ok: true, role: 'trainer' };
     } catch (e) {
-      return { ok: false, error: this.messageFrom(e, 'Doctor login failed. Please try again.') };
+      return { ok: false, error: this.messageFrom(e, 'Trainer login failed. Please try again.') };
     }
   }
 
@@ -122,13 +122,14 @@ export class AuthService {
     this._session.set(null);
     try {
       localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(DOCTOR_SESSION_KEY);
+      localStorage.removeItem(TRAINER_SESSION_KEY);
+      localStorage.removeItem('pulse.doctor.session');
       localStorage.removeItem(ACTIVE_ROLE_KEY);
     } catch { /* storage unavailable */ }
   }
 
   async updateAccount(data: AccountUpdateData): Promise<AuthResult> {
-    if (this.role() !== 'patient' && this.role() !== 'admin') return { ok: false, error: 'Only patient accounts can update these details.' };
+    if (this.role() !== 'member' && this.role() !== 'admin') return { ok: false, error: 'Only member accounts can update these details.' };
     const body: Record<string, string> = {
       full_name: data.fullName.trim(),
       email: data.email.trim().toLowerCase(),
@@ -139,13 +140,13 @@ export class AuthService {
     }
     try {
       const user = await firstValueFrom(this.http.patch<ApiUser>(`${this.base}/auth/me`, body));
-      this._session.update((session) => session && session.role !== 'doctor' ? {
+      this._session.update((session) => session && session.role !== 'trainer' ? {
         ...session,
         user: { id: user.user_id, fullName: user.full_name, email: user.email, birthDate: user.birth_date },
       } : session);
       const session = this._session();
-      if (session && session.role !== 'doctor') this.activateSession(session);
-      return { ok: true, role: session?.role === 'admin' ? 'admin' : 'patient' };
+      if (session && session.role !== 'trainer') this.activateSession(session);
+      return { ok: true, role: session?.role === 'admin' ? 'admin' : 'member' };
     } catch (e) {
       return { ok: false, error: this.messageFrom(e, 'Could not update your account.') };
     }
@@ -156,7 +157,7 @@ export class AuthService {
       const res = await firstValueFrom(this.http.post<TokenResponse>(`${this.base}${path}`, body));
       const session: Session = {
         token: res.access_token,
-        role: res.role === 'admin' ? 'admin' : 'patient',
+        role: res.role === 'admin' ? 'admin' : 'member',
         user: {
           id: res.user.user_id,
           fullName: res.user.full_name,
@@ -165,7 +166,7 @@ export class AuthService {
         },
       };
       this.activateSession(session);
-      return { ok: true, role: res.role === 'admin' ? 'admin' : 'patient' };
+      return { ok: true, role: res.role === 'admin' ? 'admin' : 'member' };
     } catch (e) {
       return { ok: false, error: this.messageFrom(e, fallbackError) };
     }
@@ -187,21 +188,22 @@ export class AuthService {
   private loadSession(): Session | null {
     try {
       const activeRole = localStorage.getItem(ACTIVE_ROLE_KEY);
-      const storageKey = activeRole === 'doctor' ? DOCTOR_SESSION_KEY : SESSION_KEY;
+      const storageKey = activeRole === 'trainer' ? TRAINER_SESSION_KEY : SESSION_KEY;
       const raw = localStorage.getItem(storageKey);
       if (!raw) return null;
-      const s = JSON.parse(raw) as Partial<Session> & { user?: User; doctor?: DoctorAccount };
+      const s = JSON.parse(raw) as Partial<Session> & { user?: User; trainer?: TrainerAccount };
       if (typeof s.token !== 'string' || this.isExpired(s.token)) {
         localStorage.removeItem(storageKey);
         localStorage.removeItem(ACTIVE_ROLE_KEY);
         return null;
       }
-      if (activeRole === 'doctor' && s.doctor && typeof s.doctor.id === 'number') {
-        return { token: s.token, role: 'doctor', doctor: s.doctor };
+      if (activeRole === 'trainer' && s.trainer && typeof s.trainer.id === 'number') {
+        return { token: s.token, role: 'trainer', trainer: s.trainer };
       }
-      if (activeRole !== 'doctor' && s.user && typeof s.user.id === 'number') {
-        return { token: s.token, role: activeRole === 'admin' || s.role === 'admin' ? 'admin' : 'patient', user: s.user };
+      if (activeRole !== 'trainer' && activeRole !== 'doctor' && s.user && typeof s.user.id === 'number') {
+        return { token: s.token, role: activeRole === 'admin' || s.role === 'admin' ? 'admin' : 'member', user: s.user };
       }
+      if (activeRole === 'doctor') localStorage.removeItem('pulse.doctor.session');
       localStorage.removeItem(storageKey);
       localStorage.removeItem(ACTIVE_ROLE_KEY);
       return null;
@@ -222,10 +224,11 @@ export class AuthService {
   private activateSession(session: Session): void {
     this._session.set(session);
     try {
-      const doctor = session.role === 'doctor';
+      const trainer = session.role === 'trainer';
       localStorage.setItem(ACTIVE_ROLE_KEY, session.role);
-      localStorage.setItem(doctor ? DOCTOR_SESSION_KEY : SESSION_KEY, JSON.stringify(session));
-      localStorage.removeItem(doctor ? SESSION_KEY : DOCTOR_SESSION_KEY);
+      localStorage.setItem(trainer ? TRAINER_SESSION_KEY : SESSION_KEY, JSON.stringify(session));
+      localStorage.removeItem(trainer ? SESSION_KEY : TRAINER_SESSION_KEY);
+      localStorage.removeItem('pulse.doctor.session');
     } catch { /* storage unavailable */ }
   }
 }

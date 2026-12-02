@@ -1,0 +1,138 @@
+<section class="page-heading">
+  <div><p class="eyebrow">{{ 'TRAINER WORKSPACE' | t }}</p><h1>{{ 'Members and progress' | t }}</h1><p>{{ 'Review activity shared by your connected members.' | t }}</p></div>
+  <button type="button" class="refresh-button" (click)="loadMembers()" [disabled]="loadingMembers()">{{ 'Refresh' | t }}</button>
+</section>
+
+@if (error()) { <p class="message error" role="alert">{{ error() | t }}</p> }
+@if (notice()) { <p class="message success" role="status">{{ notice() | t }}</p> }
+
+@if (loadingMembers()) {
+  <div class="empty-state" role="status">{{ 'Loading connected members…' | t }}</div>
+} @else if (connections(); as data) {
+  @if (data.active_members.length === 0) {
+    <div class="empty-state">
+      <span class="empty-icon">◎</span><h2>{{ 'No connected members yet.' | t }}</h2>
+      <p>{{ 'Accept a connection request from your overview. Members choose you and approve sharing first.' | t }}</p>
+      <a routerLink="/trainer">{{ 'Go to overview' | t }} →</a>
+    </div>
+  } @else {
+    <div class="members-layout">
+      <aside class="member-list" aria-label="{{ 'Connected members' | t }}">
+        <div class="list-heading"><h2>{{ 'Connected members' | t }}</h2><span>{{ visibleMembers().length }}/{{ data.active_members.length }}</span></div>
+        <label class="member-search"><span class="sr-only">{{ 'Search members' | t }}</span><input type="search" [value]="memberSearch()" (input)="memberSearch.set($any($event.target).value)" [placeholder]="'Search by name or email' | t" /></label>
+        @for (member of visibleMembers(); track member.user_id) {
+          <button type="button" class="member-choice" [class.selected]="selectedId() === member.user_id" (click)="selectMember(member)">
+            <span class="member-avatar">{{ member.full_name.slice(0, 1) }}</span>
+            <span class="member-label"><strong>{{ member.full_name }}</strong><small>{{ member.email }}</small></span>
+            <span class="chevron" aria-hidden="true">›</span>
+          </button>
+        } @empty { <p class="member-search-empty">{{ 'No members match this search.' | t }}</p> }
+      </aside>
+
+      @if (selectedMember(); as member) {
+        <section class="progress-panel" aria-labelledby="member-progress-title">
+          <div class="member-heading">
+            <div class="member-title"><span class="member-avatar large">{{ member.full_name.slice(0, 1) }}</span><div>
+              <p class="eyebrow">{{ 'MEMBER PROGRESS' | t }}</p><h2 id="member-progress-title">{{ member.full_name }}</h2><p class="muted">{{ member.email }}</p>
+            </div></div>
+            <div class="member-actions"><span class="access-badge">{{ 'Access ends' | t }} {{ member.access_end | date:'mediumDate' }}</span>
+              <button class="disconnect-button" type="button" [disabled]="busy()" (click)="disconnect(member)">{{ 'End connection' | t }}</button>
+            </div>
+          </div>
+
+          <div class="period-switch" role="group" [attr.aria-label]="'Progress period' | t">
+            <button type="button" [class.active]="days() === 7" [attr.aria-pressed]="days() === 7" (click)="selectDays(7)">{{ '7 days' | t }}</button>
+            <button type="button" [class.active]="days() === 30" [attr.aria-pressed]="days() === 30" (click)="selectDays(30)">{{ '30 days' | t }}</button>
+          </div>
+
+          @if (loadingProgress()) {
+            <p class="muted progress-loading" role="status">{{ 'Loading progress…' | t }}</p>
+          } @else if (progress(); as report) {
+            <div class="stats-grid">
+              <article class="metric-card"><span class="metric-icon steps-icon">↗</span><p>{{ 'Steps from health readings' | t }}</p><strong>{{ report.total_steps | number }}</strong><small>{{ 'last' | t }} {{ report.days }} {{ 'days' | t }}</small></article>
+              <article class="metric-card"><span class="metric-icon calorie-icon">◉</span><p>{{ 'Calories from readings' | t }}</p><strong>{{ report.total_calories_kcal | number:'1.0-0' }}</strong><small>kcal</small></article>
+              <article class="metric-card"><span class="metric-icon heart-icon">♥</span><p>{{ 'Average heart rate' | t }}</p><strong>{{ report.average_heart_rate === null ? '—' : (report.average_heart_rate | number:'1.0-0') }}</strong><small>{{ report.average_heart_rate === null ? ('No heart rate data' | t) : 'bpm' }}</small></article>
+              <article class="metric-card"><span class="metric-icon workout-icon">◷</span><p>{{ 'Completed workouts' | t }}</p><strong>{{ report.workouts_count | number }}</strong><small>{{ displayDistance(report.workout_distance_km) | number:'1.0-1' }} {{ distanceUnit() }} · {{ report.workout_calories_kcal | number:'1.0-0' }} kcal</small></article>
+            </div>
+
+            <section class="chart-card" aria-labelledby="activity-chart-title">
+              <div class="chart-heading"><div><h3 id="activity-chart-title">{{ 'Daily activity' | t }}</h3><p class="muted">{{ 'Health readings, by day' | t }}</p></div>
+                <div class="metric-switch" role="group" [attr.aria-label]="'Chart metric' | t">
+                  <button type="button" [class.active]="metric() === 'steps'" (click)="metric.set('steps')">{{ 'Steps' | t }}</button>
+                  <button type="button" [class.active]="metric() === 'calories'" (click)="metric.set('calories')">{{ 'Calories' | t }}</button>
+                </div>
+              </div>
+              @if (report.readings_count > 0) {
+                <app-bar-chart [bars]="chartBars()" [unit]="chartUnit()" [decimals]="chartDecimals()" />
+              } @else {
+                <p class="no-data">{{ 'No health readings in this period.' | t }} {{ 'Ask the member to sync Health Connect data to see daily activity here.' | t }}</p>
+              }
+            </section>
+
+            <section class="activity-card">
+              <div class="activity-heading"><div><h3>{{ 'Workout summary' | t }}</h3><p class="muted">{{ 'Tracked workouts are shown separately from device readings.' | t }}</p></div></div>
+              @if (report.workouts_count > 0) {
+                <div class="workout-summary"><span><strong>{{ report.workouts_count }}</strong>{{ 'workouts' | t }}</span><span><strong>{{ report.workout_steps | number }}</strong>{{ 'steps' | t }}</span><span><strong>{{ displayDistance(report.workout_distance_km) | number:'1.0-1' }} {{ distanceUnit() }}</strong>{{ 'distance' | t }}</span><span><strong>{{ report.workout_calories_kcal | number:'1.0-0' }} kcal</strong>{{ 'calories' | t }}</span></div>
+              } @else { <p class="no-data">{{ 'No completed workouts in this period.' | t }} {{ 'Recorded workouts will appear here.' | t }}</p> }
+            </section>
+
+            @if (report.latest_reading; as latest) {
+              <section class="latest-card"><div><p class="eyebrow">{{ 'LATEST HEALTH READING' | t }}</p><strong>{{ latest.date_time | date:'medium' }}</strong></div>
+                <div class="latest-values">
+                  @if (latest.heart_rate_bpm !== null) { <span><b>{{ latest.heart_rate_bpm }}</b> bpm</span> }
+                  @if (latest.steps !== null) { <span><b>{{ latest.steps | number }}</b> {{ 'steps' | t }}</span> }
+                  @if (latest.calories_kcal !== null) { <span><b>{{ latest.calories_kcal | number:'1.0-0' }}</b> kcal</span> }
+                </div>
+              </section>
+            }
+          }
+
+          <section class="plans-card" aria-labelledby="training-plans-title">
+            <div class="feedback-heading"><div><h3 id="training-plans-title">{{ 'Training plan' | t }}</h3><p class="muted">{{ 'Assign focused tasks or a weekly plan to this member.' | t }}</p></div></div>
+            <form class="plan-form" (submit)="$event.preventDefault(); createPlan()">
+              <label><span>{{ 'Plan title' | t }}</span><input required maxlength="120" [value]="planTitle()" (input)="planTitle.set($any($event.target).value)" [placeholder]="'For example: Week 1 strength routine' | t" /></label>
+              <label><span>{{ 'Instructions' | t }}</span><textarea rows="3" maxlength="2000" [value]="planDescription()" (input)="planDescription.set($any($event.target).value)" [placeholder]="'Add exercises, sets, repetitions, or other guidance.' | t"></textarea></label>
+              <div class="plan-form-footer"><label><span>{{ 'Target date' | t }}</span><input type="date" [value]="planTargetDate()" (input)="planTargetDate.set($any($event.target).value)" /></label><button class="send-feedback" type="submit" [disabled]="savingPlan() || !planTitle().trim()">{{ savingPlan() ? ('Saving…' | t) : ('Assign plan' | t) }}</button></div>
+            </form>
+            <h4>{{ 'Assigned plans' | t }}</h4>
+            @if (loadingPlans()) { <p class="muted" role="status">{{ 'Loading plans…' | t }}</p> }
+            @else if (plans().length) {
+              <div class="plan-list">
+                @for (plan of plans(); track plan.plan_id) {
+                  <article class="plan-entry" [class.completed]="plan.status === 'completed'">
+                    <div class="plan-entry-main"><div class="plan-entry-title"><strong>{{ plan.title }}</strong><span class="plan-status">{{ (plan.status === 'active' ? 'In progress' : 'Completed') | t }}</span></div>
+                      @if (plan.description) { <p>{{ plan.description }}</p> }
+                      @if (plan.target_date) { <small>{{ 'Target date' | t }}: {{ plan.target_date | date:'mediumDate' }}</small> }
+                    </div>
+                    <button class="plan-delete" type="button" [disabled]="planBusy() === plan.plan_id" (click)="deletePlan(plan)">{{ 'Remove' | t }}</button>
+                  </article>
+                }
+              </div>
+            } @else { <p class="no-data">{{ 'No plans assigned yet.' | t }}</p> }
+          </section>
+
+          <section class="feedback-card" aria-labelledby="feedback-title">
+            <div class="feedback-heading"><div><h3 id="feedback-title">{{ 'Feedback for this member' | t }}</h3><p class="muted">{{ 'Share a helpful note or recommendation. The member can read it on their dashboard.' | t }}</p></div></div>
+            <form (submit)="$event.preventDefault(); addComment()">
+              <label class="sr-only" for="member-feedback">{{ 'Write feedback' | t }}</label>
+              <div class="comment-templates" aria-label="{{ 'Quick feedback templates' | t }}">
+                @for (template of commentTemplates; track template.label) { <button type="button" (click)="useCommentTemplate(template.text)">{{ template.label | t }}</button> }
+              </div>
+              <textarea id="member-feedback" rows="3" maxlength="2000" [value]="commentDraft()" (input)="commentDraft.set($any($event.target).value)" [placeholder]="'For example: Great consistency this week. Try adding a short recovery walk after strength sessions.' | t"></textarea>
+              <div class="feedback-submit"><small>{{ commentDraft().length }}/2000</small><button class="send-feedback" type="submit" [disabled]="savingComment() || !commentDraft().trim()">{{ savingComment() ? ('Saving…' | t) : ('Share feedback' | t) }}</button></div>
+            </form>
+            <h4>{{ 'Feedback history' | t }}</h4>
+            @if (loadingComments()) { <p class="muted" role="status">{{ 'Loading feedback…' | t }}</p> }
+            @else if (comments().length) {
+              <div class="feedback-list">
+                @for (comment of comments(); track comment.comment_id) {
+                  <article class="feedback-entry"><p>{{ comment.comment_text }}</p><small>{{ comment.created_at | date:'medium' }}</small></article>
+                }
+              </div>
+            } @else { <p class="no-data">{{ 'No feedback shared yet.' | t }}</p> }
+          </section>
+        </section>
+      }
+    </div>
+  }
+}

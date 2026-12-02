@@ -10,12 +10,12 @@ export interface ApplicationDocument {
   document_id: string;
 }
 
-export interface DoctorApplication {
+export interface TrainerApplication {
   application_id: number;
   full_name: string;
   email: string;
-  specialty: string;
-  license_number: string;
+  training_focus: string;
+  qualification_reference: string;
   status: 'pending' | 'approved' | 'rejected';
   documents: ApplicationDocument[];
   submitted_at: string;
@@ -24,29 +24,29 @@ export interface DoctorApplication {
 }
 
 @Injectable({ providedIn: 'root' })
-export class DoctorApplicationsService {
+export class TrainerApplicationsService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  submit(data: FormData): Promise<DoctorApplication> {
-    return firstValueFrom(this.http.post<DoctorApplication>(`${this.base}/doctor-applications`, data));
+  submit(data: FormData): Promise<TrainerApplication> {
+    return firstValueFrom(this.http.post<TrainerApplication>(`${this.base}/trainer-applications`, data));
   }
 
-  list(): Promise<DoctorApplication[]> {
-    return firstValueFrom(this.http.get<DoctorApplication[]>(`${this.base}/admin/doctor-applications`));
+  list(): Promise<TrainerApplication[]> {
+    return firstValueFrom(this.http.get<TrainerApplication[]>(`${this.base}/admin/trainer-applications`));
   }
 
-  approve(id: number): Promise<DoctorApplication> {
-    return firstValueFrom(this.http.post<DoctorApplication>(`${this.base}/admin/doctor-applications/${id}/approve`, {}));
+  approve(id: number): Promise<TrainerApplication> {
+    return firstValueFrom(this.http.post<TrainerApplication>(`${this.base}/admin/trainer-applications/${id}/approve`, {}));
   }
 
-  reject(id: number, reason: string): Promise<DoctorApplication> {
-    return firstValueFrom(this.http.post<DoctorApplication>(`${this.base}/admin/doctor-applications/${id}/reject`, { reason }));
+  reject(id: number, reason: string): Promise<TrainerApplication> {
+    return firstValueFrom(this.http.post<TrainerApplication>(`${this.base}/admin/trainer-applications/${id}/reject`, { reason }));
   }
 
   async download(applicationId: number, doc: ApplicationDocument): Promise<void> {
     const blob = await firstValueFrom(this.http.get(
-      `${this.base}/admin/doctor-applications/${applicationId}/documents/${doc.document_id}`,
+      `${this.base}/admin/trainer-applications/${applicationId}/documents/${doc.document_id}`,
       { responseType: 'blob' },
     ));
     const url = URL.createObjectURL(blob);

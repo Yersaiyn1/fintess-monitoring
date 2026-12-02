@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
-import { adminGuard, doctorGuard, guestGuard, patientGuard } from './core/guards/auth.guard';
+import { adminGuard, guestGuard, memberGuard, trainerGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -16,26 +16,51 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/register/register').then((m) => m.Register),
   },
   {
-    path: 'doctor-apply',
-    title: 'Apply as a doctor',
-    loadComponent: () => import('./pages/doctor-application/doctor-application').then((m) => m.DoctorApplicationPage),
+    path: 'trainer-apply',
+    title: 'Apply as a trainer',
+    loadComponent: () => import('./pages/trainer-application/trainer-application').then((m) => m.TrainerApplicationPage),
   },
   {
     path: 'admin',
-    title: 'Doctor applications',
+    title: 'Trainer applications',
     canActivate: [adminGuard],
     loadComponent: () => import('./pages/admin/admin').then((m) => m.Admin),
   },
+  { path: 'doctor-apply', pathMatch: 'full', redirectTo: 'trainer-apply' },
+  { path: 'doctor', pathMatch: 'full', redirectTo: 'trainer' },
   {
-    path: 'doctor',
-    title: 'Doctor portal',
-    canActivate: [doctorGuard],
-    loadComponent: () => import('./pages/doctor-home/doctor-home').then((m) => m.DoctorHome),
+    path: 'trainer',
+    title: 'Trainer portal',
+    canActivate: [trainerGuard],
+    loadComponent: () => import('./pages/trainer-layout/trainer-layout').then((m) => m.TrainerLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Trainer overview',
+        loadComponent: () => import('./pages/trainer-home/trainer-home').then((m) => m.TrainerHome),
+      },
+      {
+        path: 'members',
+        title: 'Members',
+        loadComponent: () => import('./pages/trainer-members/trainer-members').then((m) => m.TrainerMembers),
+      },
+      {
+        path: 'profile',
+        title: 'Trainer profile',
+        loadComponent: () => import('./pages/trainer-profile/trainer-profile').then((m) => m.TrainerProfile),
+      },
+      {
+        path: 'settings',
+        title: 'Settings',
+        loadComponent: () => import('./pages/trainer-settings/trainer-settings').then((m) => m.TrainerSettings),
+      },
+    ],
   },
   {
     path: '',
     component: Shell,
-    canActivate: [patientGuard],
+    canActivate: [memberGuard],
     children: [
       {
         path: 'notifications',

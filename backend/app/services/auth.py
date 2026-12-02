@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
 from app.models.user import User
-from app.models.doctor import Doctor
+from app.models.trainer import Trainer
 from app.schemas.auth import RegisterRequest
 
 # Used to spend the same time on "unknown email" as on "wrong password".
@@ -45,10 +45,10 @@ async def authenticate(db: AsyncSession, email: str, password: str) -> User | No
     return user if verify_password(password, user.password_hash) else None
 
 
-async def authenticate_doctor(db: AsyncSession, email: str, password: str) -> Doctor | None:
-    result = await db.execute(select(Doctor).where(func.lower(Doctor.email) == email.lower()))
-    doctor = result.scalar_one_or_none()
-    if doctor is None:
+async def authenticate_trainer(db: AsyncSession, email: str, password: str) -> Trainer | None:
+    result = await db.execute(select(Trainer).where(func.lower(Trainer.email) == email.lower()))
+    trainer = result.scalar_one_or_none()
+    if trainer is None:
         verify_password(password, _DUMMY_HASH)
         return None
-    return doctor if verify_password(password, doctor.password_hash) else None
+    return trainer if verify_password(password, trainer.password_hash) else None

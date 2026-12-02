@@ -1,0 +1,12 @@
+<section class="feedback-card" aria-labelledby="coach-feedback-title">
+  <div class="head"><div><p class="eyebrow">{{ 'YOUR SUPPORT' | t }}</p><h2 id="coach-feedback-title">{{ 'Trainer feedback' | t }}</h2><p class="muted">{{ 'Notes and recommendations from your connected trainer.' | t }}</p></div><button class="refresh" type="button" (click)="load()" [disabled]="loading()">{{ 'Refresh' | t }}</button></div>
+  @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
+  @if (loading()) { <p class="muted" role="status">{{ 'Loading feedback…' | t }}</p> }
+  @else if (comments().length) {
+    <div class="list">
+      @for (comment of comments(); track comment.comment_id) {
+        <article><div class="byline"><strong>{{ comment.trainer_name }}</strong><time>{{ comment.created_at | date:'medium' }}</time></div><p>{{ comment.comment_text }}</p></article>
+      }
+    </div>
+  } @else { <p class="empty muted">{{ 'Your trainer has not shared feedback yet.' | t }}</p> }
+</section>

@@ -1,26 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { DoctorApplicationsService } from '../../core/services/doctor-applications.service';
+import { TrainerApplicationsService } from '../../core/services/trainer-applications.service';
 import { emailValidators, notBlank, passwordStrength } from '../../core/validators/app-validators';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
-  selector: 'app-doctor-application',
+  selector: 'app-trainer-application',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './doctor-application.html',
-  styleUrl: './doctor-application.scss',
+  templateUrl: './trainer-application.html',
+  styleUrl: './trainer-application.scss',
 })
-export class DoctorApplicationPage {
-  private readonly api = inject(DoctorApplicationsService);
+export class TrainerApplicationPage {
+  private readonly api = inject(TrainerApplicationsService);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 
   protected readonly form = this.formBuilder.group({
     fullName: ['', [Validators.required, notBlank, Validators.maxLength(255)]],
     email: ['', emailValidators],
-    specialty: ['', [Validators.required, notBlank, Validators.maxLength(255)]],
-    licenseNumber: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
+    trainingFocus: ['', [Validators.required, notBlank, Validators.maxLength(255)]],
+    qualificationReference: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64), passwordStrength]],
   });
   protected readonly files = signal<File[]>([]);
@@ -43,15 +43,15 @@ export class DoctorApplicationPage {
       return;
     }
     if (this.files().length === 0) {
-      this.error.set('Attach at least one license or qualification document.');
+      this.error.set('Attach at least one certificate or qualification document.');
       return;
     }
     const values = this.form.getRawValue();
     const body = new FormData();
     body.append('full_name', values.fullName.trim());
     body.append('email', values.email.trim().toLowerCase());
-    body.append('specialty', values.specialty.trim());
-    body.append('license_number', values.licenseNumber.trim());
+    body.append('training_focus', values.trainingFocus.trim());
+    body.append('qualification_reference', values.qualificationReference.trim());
     body.append('password', values.password);
     for (const file of this.files()) body.append('documents', file, file.name);
 

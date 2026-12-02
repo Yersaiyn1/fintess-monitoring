@@ -1,6 +1,6 @@
 """
-Access logging middleware for doctor-facing endpoints.
-Logs every doctor request to Access_Log table.
+Access logging middleware for trainer-facing endpoints.
+Logs every trainer request to Access_Log table.
 """
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -12,15 +12,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-DOCTOR_ENDPOINT_PREFIX = "/api/v1/doctor"
+TRAINER_ENDPOINT_PREFIX = "/api/v1/trainer"
 
 
-class DoctorAccessLogMiddleware(BaseHTTPMiddleware):
+class TrainerAccessLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         response = await call_next(request)
 
-        # Only log doctor-facing endpoints
-        if not request.url.path.startswith(DOCTOR_ENDPOINT_PREFIX):
+        # Only log trainer-facing endpoints
+        if not request.url.path.startswith(TRAINER_ENDPOINT_PREFIX):
             return response
 
         authorization = request.headers.get("authorization", "")
@@ -28,13 +28,14 @@ class DoctorAccessLogMiddleware(BaseHTTPMiddleware):
         if scheme.lower() != "bearer" or not token:
             return response
         try:
-            doctor_id = decode_access_token(token, expected_role="doctor")
+            trainer_id = decode_access_token(token, expected_role="trainer")
             path_parts = request.url.path.strip("/").split("/")
-            user_id = int(path_parts[4]) if len(path_parts) == 6 and path_parts[:4] == ["api", "v1", "doctor", "patients"] and path_parts[5] == "readings" else None
+            member_path = path_parts[:4] in (["api", "v1", "trainer", "members"], ["api", "v1", "trainer", "patients"])
+            user_id = int(path_parts[4]) if len(path_parts) == 6 and member_path and path_parts[5] == "readings" else None
         except (ValueError, IndexError):
             return response
 
-        if doctor_id is None or user_id is None:
+        if trainer_id is None or user_id is None:
             return response
 
         result_str = "GRANTED" if response.status_code < 400 else "DENIED"
@@ -42,7 +43,7 @@ class DoctorAccessLogMiddleware(BaseHTTPMiddleware):
         try:
             async with AsyncSessionLocal() as session:
                 log_entry = AccessLog(
-                    doctor_id=doctor_id,
+                    trainer_id=trainer_id,
                     user_id=user_id,
                     endpoint=str(request.url.path),
                     result=result_str,

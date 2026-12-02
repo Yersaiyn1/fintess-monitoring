@@ -10,12 +10,12 @@ class ApplicationDocumentResponse(BaseModel):
     document_id: str
 
 
-class DoctorApplicationResponse(BaseModel):
+class TrainerApplicationResponse(BaseModel):
     application_id: int
     full_name: str
     email: EmailStr
-    specialty: str
-    license_number: str
+    training_focus: str
+    qualification_reference: str
     status: str
     documents: list[ApplicationDocumentResponse]
     submitted_at: datetime

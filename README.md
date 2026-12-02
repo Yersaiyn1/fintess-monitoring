@@ -1,6 +1,6 @@
 # Fitness Monitoring
 
-Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A doctor can see the data only if the user gave permission.
+Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can see the data only if the user gave permission.
 
 > University team project, KBTU — Information Systems.
 
@@ -12,8 +12,8 @@ Website for monitoring health data from a fitness band. The band measures heart 
 - [ ] Add and manage fitness bands
 - [ ] Receive and save readings (heart rate, steps, calories, blood pressure)
 - [ ] Dashboard with charts and reading history
-- [ ] User gives or removes access for a doctor
-- [ ] Doctor sees data only while access is active (read only)
+- [ ] User gives or removes access for a trainer
+- [ ] Trainer sees data only while access is active (read only)
 - [ ] Alert when average heart rate is above 100 bpm in the last 7 days
 
 ## Tech stack
@@ -42,14 +42,14 @@ fitness-monitoring/
 
 ## Database
 
-Five main tables: `Users`, `Devices`, `Health_Readings`, `Doctors`, `Doctor_Access` (bridge table for the M:N relation Users–Doctors), plus `Device_Models`.
+Five main tables: `Users`, `Devices`, `Health_Readings`, `Trainers`, `Trainer_Access` (bridge table for the M:N relation Users–Trainers), plus `Device_Models`.
 
 Important rules:
 
 - `UNIQUE(device_id, date_time)` — no duplicate readings after re-sync.
 - `ON DELETE RESTRICT` — a device with readings cannot be deleted; devices are deactivated (`is_active = FALSE`).
 - Heart rate must be 30–220 bpm; steps and calories ≥ 0; dates are not in the future.
-- A doctor sees a user's data only if today is between `access_start` and `access_end`.
+- A trainer sees a user's data only if today is between `access_start` and `access_end`.
 
 ### Create the database (one command)
 
@@ -91,15 +91,15 @@ npm start
 
 Demo login (after `seed.sql`): `alice@example.com` / `Demo1234`. Or just register a new account.
 Admin: demo.admin@example.com / PulseAdmin2026!
-Doctor: demo.doctor@example.com / PulseDoctor2026!
+Trainer: demo.trainer@example.com / PulseDoctor2026!
 
-Doctor accounts are provisioned by an administrator (there is no public doctor self-signup). After applying migrations, run this from `backend/`:
+Trainer applicants can submit qualifications for administrator review. For manual provisioning after applying migrations, run this from `backend/`:
 
 ```powershell
-python scripts/provision_doctor.py --name "Dr. Ada Smith" --license-number LIC-123 --specialty Cardiology
+python scripts/provision_trainer.py --name "Alex Smith" --qualification CERT-123 --training-focus Strength
 ```
 
-The script asks for the doctor's email and temporary password without putting the password in shell history. Doctor login is available at `POST /api/v1/auth/doctor/login`; doctor API access requires that role-scoped bearer token and an active patient permission.
+The script asks for the trainer's email and temporary password without putting the password in shell history. Trainer login is available at `POST /api/v1/auth/trainer/login`.
 
 Check that everything is connected: open http://localhost:8000/health/db — it must answer `{"status":"ok","database":"up"}`.
 
@@ -143,7 +143,7 @@ backend returns only the data of that user. **Adding a new phase:** see [docs/AD
 
 For device reading entry, history, and deletion, see [Week 13 improvements](docs/WEEK_13.md).
 
-## Doctor applications and administrator access
+## Trainer applications and administrator access
 
 1. From the project root, prepare the backend:
    ```powershell
@@ -151,15 +151,17 @@ For device reading entry, history, and deletion, see [Week 13 improvements](docs
    .venv\Scripts\python.exe -m pip install -r requirements.txt
    .venv\Scripts\python.exe -m alembic upgrade head
    ```
-2. Create a normal patient account for the administrator, then grant it admin rights from `backend/`:
+2. Create a regular member account for the administrator, then grant it admin rights from `backend/`:
    ```powershell
    .venv\Scripts\python.exe scripts\promote_admin.py --email admin@example.com
    ```
-3. That user continues to select **Patient** at login; the API recognizes the database admin flag and opens `/admin`.
-4. Applicants select **Doctor** on the login screen, open **Apply as a doctor**, and submit their license details, password, and verification files. Files are restricted to PDF/PNG/JPEG and stored under `backend/private/doctor-applications/`, outside the served frontend. They are not tracked by Git.
-5. The admin reviews the queue and files, then approves or rejects. Approval creates the doctor row with the applicant's password hash; the applicant can then use **Doctor** login.
+3. That user continues to select **Member** at login; the API recognizes the database admin flag and opens `/admin`.
+4. Applicants select **Trainer** on the login screen, open **Apply as a trainer**, and submit their qualification details, password, and verification files. Files are restricted to PDF/PNG/JPEG and stored under `backend/private/trainer-applications/`, outside the served frontend. They are not tracked by Git.
+5. The admin reviews the queue and files, then approves or rejects. Approval creates the trainer row with the applicant's password hash; the applicant can then use **Trainer** login.
 
-The application flow requires database migration `0019` and the `python-multipart` dependency. Protect and back up the private documents directory in deployment, and define an appropriate retention period for rejected applications before using this with real identity documents.
+Members can request a connection from the **Trainer connections** panel on their dashboard. A trainer must accept before seeing health readings. Each accepted connection lasts 90 days, and either side can end it at any time.
+
+The application flow requires the latest database migrations and the `python-multipart` dependency. Protect and back up the private documents directory in deployment, and define an appropriate retention period for rejected applications before using this with real qualification documents.
 
 ## Team workflow
 

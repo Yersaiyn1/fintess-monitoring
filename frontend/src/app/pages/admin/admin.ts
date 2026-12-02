@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { DoctorApplication, DoctorApplicationsService } from '../../core/services/doctor-applications.service';
+import { TrainerApplication, TrainerApplicationsService } from '../../core/services/trainer-applications.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
@@ -14,8 +14,8 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 export class Admin {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly api = inject(DoctorApplicationsService);
-  protected readonly applications = signal<DoctorApplication[]>([]);
+  private readonly api = inject(TrainerApplicationsService);
+  protected readonly applications = signal<TrainerApplication[]>([]);
   protected readonly loading = signal(true);
   protected readonly busyId = signal<number | null>(null);
   protected readonly error = signal('');
@@ -31,17 +31,17 @@ export class Admin {
     finally { this.loading.set(false); }
   }
 
-  protected async approve(application: DoctorApplication): Promise<void> {
-    if (!window.confirm(`Approve ${application.full_name} and create the doctor account?`)) return;
+  protected async approve(application: TrainerApplication): Promise<void> {
+    if (!window.confirm(`Approve ${application.full_name} and create the trainer account?`)) return;
     await this.decide(application, true);
   }
 
-  protected async reject(application: DoctorApplication): Promise<void> {
+  protected async reject(application: TrainerApplication): Promise<void> {
     if (!window.confirm(`Reject the application from ${application.full_name}?`)) return;
     await this.decide(application, false);
   }
 
-  protected async download(application: DoctorApplication, doc: DoctorApplication['documents'][number]): Promise<void> {
+  protected async download(application: TrainerApplication, doc: TrainerApplication['documents'][number]): Promise<void> {
     this.error.set('');
     try { await this.api.download(application.application_id, doc); }
     catch (error) { this.error.set(this.api.message(error, 'Could not download this document.')); }
@@ -52,14 +52,14 @@ export class Admin {
     await this.router.navigateByUrl('/login');
   }
 
-  private async decide(application: DoctorApplication, approve: boolean): Promise<void> {
+  private async decide(application: TrainerApplication, approve: boolean): Promise<void> {
     this.busyId.set(application.application_id);
     this.error.set('');
     this.notice.set('');
     try {
       if (approve) {
         await this.api.approve(application.application_id);
-        this.notice.set(`${application.full_name} was approved. They can now sign in as a doctor.`);
+        this.notice.set(`${application.full_name} was approved. They can now sign in as a trainer.`);
       } else {
         await this.api.reject(application.application_id, '');
         this.notice.set(`${application.full_name}'s application was rejected.`);

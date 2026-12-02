@@ -1,0 +1,14 @@
+:host { display: block; grid-area: connections; }
+.connection-card { padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); }
+.heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.eyebrow { margin: 0 0 6px; color: var(--ink-muted); font-size: 10px; font-weight: 700; letter-spacing: .13em; }
+h2 { margin: 0 0 6px; font-size: 20px; }.muted { margin: 0; color: var(--ink-muted); font-size: 13px; }
+.subheading { margin: 18px 0 2px; font-size: 14px; }
+.connection-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.person { display: flex; align-items: center; gap: 12px; min-width: 0; }.person > div { display: grid; gap: 4px; }.person strong { overflow-wrap: anywhere; font-size: 14px; }
+.avatar { display: grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--cobalt) 18%, var(--surface)); color: var(--ink); font-weight: 700; }.avatar.active { background: color-mix(in srgb, var(--mint) 42%, var(--surface)); }
+button { min-height: 38px; padding: 7px 13px; border-radius: 10px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }.primary { border: 0; background: var(--mint); color: #10201d; }.secondary, .refresh { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }.danger { color: #a43b34; }
+.empty { padding: 10px 0; }.privacy-note { margin: 16px 0 0; color: var(--ink-muted); font-size: 11px; }
+.message { margin: 10px 0; padding: 10px 12px; border-radius: 9px; font-size: 12px; }.error { background: #fff0ee; color: #9a3029; }.success { background: color-mix(in srgb, var(--mint) 18%, var(--surface)); color: #25624d; }
+@media (max-width: 540px) { .connection-card { padding: 18px; }.connection-row { align-items: flex-start; flex-direction: column; }.connection-row button { width: 100%; }.heading { align-items: center; } }

@@ -7,14 +7,14 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import AccountUpdateRequest, LoginRequest, RegisterRequest, TokenResponse, UserResponse
-from app.schemas.doctor import DoctorLoginRequest, DoctorTokenResponse, DoctorIdentityResponse
+from app.schemas.trainer import TrainerLoginRequest, TrainerTokenResponse, TrainerIdentityResponse
 from app.services import auth as auth_service
 
 router = APIRouter()
 
 
 def _token_for(user: User) -> TokenResponse:
-    role = "admin" if user.is_admin else "patient"
+    role = "admin" if user.is_admin else "member"
     return TokenResponse(
         access_token=create_access_token(user.user_id, role=role),
         role=role,
@@ -40,14 +40,14 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     return _token_for(user)
 
 
-@router.post("/doctor/login", response_model=DoctorTokenResponse)
-async def doctor_login(payload: DoctorLoginRequest, db: AsyncSession = Depends(get_db)):
-    doctor = await auth_service.authenticate_doctor(db, payload.email, payload.password)
-    if doctor is None:
+@router.post("/trainer/login", response_model=TrainerTokenResponse)
+async def trainer_login(payload: TrainerLoginRequest, db: AsyncSession = Depends(get_db)):
+    trainer = await auth_service.authenticate_trainer(db, payload.email, payload.password)
+    if trainer is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
-    return DoctorTokenResponse(
-        access_token=create_access_token(doctor.doctor_id, role="doctor"),
-        doctor=DoctorIdentityResponse.model_validate(doctor),
+    return TrainerTokenResponse(
+        access_token=create_access_token(trainer.trainer_id, role="trainer"),
+        trainer=TrainerIdentityResponse.model_validate(trainer),
     )
 
 

@@ -1,0 +1,18 @@
+<section class="page-heading">
+  <p class="eyebrow">{{ 'YOUR INFORMATION' | t }}</p>
+  <h1>{{ 'Professional profile' | t }}</h1>
+  <p>{{ 'Your verified trainer account details.' | t }}</p>
+</section>
+
+<section class="profile-card">
+  <div class="identity">
+    <span class="avatar">{{ auth.initials() }}</span>
+    <div><h2>{{ auth.trainer()?.fullName }}</h2><span class="status">{{ 'Verified trainer' | t }}</span></div>
+  </div>
+  <dl>
+    <div><dt>{{ 'Email address' | t }}</dt><dd>{{ auth.trainer()?.email }}</dd></div>
+    <div><dt>{{ 'Training focus' | t }}</dt><dd>{{ auth.trainer()?.trainingFocus || ('Not specified' | t) }}</dd></div>
+    <div><dt>{{ 'Qualification reference' | t }}</dt><dd>{{ auth.trainer()?.qualificationReference }}</dd></div>
+  </dl>
+  <p class="note">{{ 'Your trainer profile is verified by the administrator. Contact the administrator to update your approved qualifications.' | t }}</p>
+</section>

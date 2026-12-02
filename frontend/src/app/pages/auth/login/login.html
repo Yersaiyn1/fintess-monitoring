@@ -3,12 +3,12 @@
 
   <div>
     <h1>{{ 'Welcome back' | t }}</h1>
-    <p class="lead">{{ (role() === 'doctor' ? 'Log in to access your doctor account.' : 'Log in to see your health data.') | t }}</p>
+    <p class="lead">{{ (role() === 'trainer' ? 'Log in to access your trainer account.' : 'Log in to see your health data.') | t }}</p>
   </div>
 
   <div class="role-switch" role="radiogroup" [attr.aria-label]="'Account type' | t">
-    <button type="button" role="radio" [attr.aria-checked]="role() === 'patient'" [class.selected]="role() === 'patient'" (click)="role.set('patient')">{{ 'Patient' | t }}</button>
-    <button type="button" role="radio" [attr.aria-checked]="role() === 'doctor'" [class.selected]="role() === 'doctor'" (click)="role.set('doctor')">{{ 'Doctor' | t }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="role() === 'member'" [class.selected]="role() === 'member'" (click)="role.set('member')">{{ 'Member' | t }}</button>
+    <button type="button" role="radio" [attr.aria-checked]="role() === 'trainer'" [class.selected]="role() === 'trainer'" (click)="role.set('trainer')">{{ 'Trainer' | t }}</button>
   </div>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -43,13 +43,13 @@
     </div>
 
     <button type="submit" class="submit" [disabled]="submitting()">
-      {{ (submitting() ? 'Logging in…' : (role() === 'doctor' ? 'Log in as doctor' : 'Log in')) | t }}
+      {{ (submitting() ? 'Logging in…' : (role() === 'trainer' ? 'Log in as trainer' : 'Log in')) | t }}
     </button>
   </form>
 
-  @if (role() === 'patient') {
+  @if (role() === 'member') {
     <p class="switch">{{ 'No account yet?' | t }} <a routerLink="/register">{{ 'Create one' | t }}</a></p>
   } @else {
-    <p class="switch doctor-note">{{ 'Already approved? Sign in above.' | t }} <a routerLink="/doctor-apply">{{ 'Apply as a doctor' | t }}</a></p>
+    <p class="switch trainer-note">{{ 'Already approved? Sign in above.' | t }} <a routerLink="/trainer-apply">{{ 'Apply as a trainer' | t }}</a></p>
   }
 </section>

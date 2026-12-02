@@ -4,16 +4,16 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
-class DoctorResponse(BaseModel):
-    doctor_id: int
+class TrainerResponse(BaseModel):
+    trainer_id: int
     full_name: str
-    specialty: Optional[str] = None
-    license_number: str
+    training_focus: Optional[str] = None
+    qualification_reference: str
 
     model_config = ConfigDict(from_attributes=True)
 
 
-class DoctorLoginRequest(BaseModel):
+class TrainerLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=1, max_length=256)
 
@@ -23,25 +23,25 @@ class DoctorLoginRequest(BaseModel):
         return value.strip().lower()
 
 
-class DoctorIdentityResponse(BaseModel):
-    doctor_id: int
+class TrainerIdentityResponse(BaseModel):
+    trainer_id: int
     full_name: str
-    specialty: Optional[str] = None
+    training_focus: Optional[str] = None
     email: EmailStr
-    license_number: str
+    qualification_reference: str
 
     model_config = ConfigDict(from_attributes=True)
 
 
-class DoctorTokenResponse(BaseModel):
+class TrainerTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    doctor: DoctorIdentityResponse
+    trainer: TrainerIdentityResponse
 
 
-class DoctorAccessResponse(BaseModel):
+class TrainerAccessResponse(BaseModel):
     user_id: int
-    doctor_id: int
+    trainer_id: int
     access_start: date
     access_end: date
 

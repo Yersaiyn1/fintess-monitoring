@@ -30,7 +30,7 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return False
 
 
-def create_access_token(user_id: int, role: str = "patient") -> str:
+def create_access_token(user_id: int, role: str = "member") -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
@@ -41,12 +41,15 @@ def create_access_token(user_id: int, role: str = "patient") -> str:
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-def decode_access_token(token: str, expected_role: str = "patient") -> int | None:
+def decode_access_token(token: str, expected_role: str = "member") -> int | None:
     """Return a principal id for a valid token of the expected role, or None."""
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
-        # Tokens issued before role claims existed are patient tokens for compatibility.
-        if payload.get("role", "patient") != expected_role:
+        # Accept earlier patient tokens as the same member role during the rename.
+        token_role = payload.get("role", "patient")
+        if expected_role == "member" and token_role == "patient":
+            pass
+        elif token_role != expected_role:
             return None
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):

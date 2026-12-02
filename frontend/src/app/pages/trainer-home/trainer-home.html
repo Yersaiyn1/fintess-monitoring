@@ -1,0 +1,48 @@
+<section class="welcome">
+  <p class="eyebrow">{{ 'TRAINER PORTAL' | t }}</p>
+  <h1>{{ 'Welcome,' | t }} {{ auth.trainer()?.fullName }}</h1>
+  <p>{{ 'Your professional account overview.' | t }}</p>
+</section>
+
+@if (connectionError()) { <p class="connection-message error" role="alert">{{ connectionError() | t }}</p> }
+@if (connectionNotice()) { <p class="connection-message success" role="status">{{ connectionNotice() | t }}</p> }
+
+<section class="overview" [attr.aria-label]="'Trainer account overview' | t">
+  <article class="summary-card">
+    <span class="card-icon">{{ connections()?.active_members?.length ?? 0 }}</span>
+    <div><p class="card-label">{{ 'Connected members' | t }}</p><h2>{{ 'View member progress' | t }}</h2></div>
+    <a class="card-link" routerLink="/trainer/members">{{ 'Open' | t }}</a>
+  </article>
+  <article class="summary-card">
+    <span class="card-icon pending-icon">{{ connections()?.pending_requests?.length ?? 0 }}</span>
+    <div><p class="card-label">{{ 'Pending requests' | t }}</p><h2>{{ 'Waiting for review' | t }}</h2></div>
+  </article>
+  <article class="summary-card">
+    <span class="card-icon focus-icon">F</span>
+    <div><p class="card-label">{{ 'Training focus' | t }}</p><h2>{{ auth.trainer()?.trainingFocus || ('Not specified' | t) }}</h2></div>
+  </article>
+</section>
+
+<section class="requests-card" aria-labelledby="requests-title">
+  <div class="section-heading">
+    <div><p class="eyebrow">{{ 'MEMBER MANAGEMENT' | t }}</p><h2 id="requests-title">{{ 'Connection requests' | t }}</h2></div>
+    <button class="refresh-button" type="button" (click)="loadConnections()" [disabled]="loadingConnections()">{{ 'Refresh' | t }}</button>
+  </div>
+  <p class="muted section-description">{{ 'Review requests from members who want to share their progress with you.' | t }}</p>
+  @if (loadingConnections()) {
+    <p class="muted" role="status">{{ 'Loading connections…' | t }}</p>
+  } @else if (connections(); as data) {
+    @for (request of data.pending_requests; track request.request_id) {
+      <article class="request-row">
+        <div class="member-info"><span class="member-avatar">{{ request.full_name.slice(0, 1) }}</span><div><strong>{{ request.full_name }}</strong><small>{{ 'Wants to connect with you' | t }}</small></div></div>
+        <div class="request-actions">
+          <button type="button" class="accept-button" [disabled]="connectionBusy() !== ''" (click)="reviewRequest(request.request_id, 'accept')">{{ 'Accept' | t }}</button>
+          <button type="button" class="decline-button" [disabled]="connectionBusy() !== ''" (click)="reviewRequest(request.request_id, 'decline')">{{ 'Decline' | t }}</button>
+        </div>
+      </article>
+    } @empty {
+      <p class="muted empty-requests">{{ 'No pending requests.' | t }}</p>
+    }
+  }
+  <a class="all-members-link" routerLink="/trainer/members">{{ 'See all connected members and their progress' | t }}</a>
+</section>
