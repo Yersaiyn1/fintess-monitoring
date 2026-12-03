@@ -9,6 +9,7 @@ and only the "recipe" (migrations + seed.sql) is stored in git.
 import argparse
 import asyncio
 import re
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,9 @@ import asyncpg  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
+from app.core.security import hash_password  # noqa: E402
+
+DEMO_EMAILS = ("alice@example.com", "bob@example.com", "carol@example.com")
 
 
 def fail(message: str) -> None:
@@ -74,11 +78,24 @@ async def seed(url) -> None:
         fail(f"Seed file not found: {SEED_FILE}")
     print("Loading demo data ...")
     conn = await connect(url, url.database)
+    created_logins = []
     try:
-        await conn.execute(SEED_FILE.read_text(encoding="utf-8"))
+        async with conn.transaction():
+            await conn.execute(SEED_FILE.read_text(encoding="utf-8"))
+            for email in DEMO_EMAILS:
+                password = secrets.token_urlsafe(18)
+                user_id = await conn.fetchval(
+                    'UPDATE "Users" SET password_hash = $1 '
+                    'WHERE email = $2 AND password_hash IS NULL RETURNING user_id',
+                    hash_password(password),
+                    email,
+                )
+                if user_id is not None:
+                    created_logins.append((email, password))
     finally:
         await conn.close()
-    print("Demo accounts (password Demo1234): alice@example.com, bob@example.com, carol@example.com")
+    for email, password in created_logins:
+        print(f"New local demo login: {email} / {password}")
 
 
 def main() -> None:

@@ -4,18 +4,15 @@
 -- Safe to run many times: it never duplicates rows and refreshes the dates,
 -- so the dashboard always has data for the last 7 days.
 --
--- Demo accounts (password for all of them: Demo1234)
---   alice@example.com   bob@example.com   carol@example.com
--- The hash below is bcrypt (see backend/app/core/security.py). DEV ONLY.
+-- setup_db.py creates local passwords for the demo accounts on first seed.
 -- =============================================================
 
 -- Users
-INSERT INTO "Users" (full_name, birth_date, email, registration_date, password_hash) VALUES
-    ('Alice Johnson',  '1990-03-15', 'alice@example.com', CURRENT_DATE - 120, '$2b$12$hqCroSD6w9rabWyeQTqgpOv0ysQpLRUvUYtj5a1YkKRk66eAAVx82'),
-    ('Bob Smith',      '1985-07-22', 'bob@example.com',   CURRENT_DATE - 100, '$2b$12$hqCroSD6w9rabWyeQTqgpOv0ysQpLRUvUYtj5a1YkKRk66eAAVx82'),
-    ('Carol Williams', '1995-11-05', 'carol@example.com', CURRENT_DATE - 80,  '$2b$12$hqCroSD6w9rabWyeQTqgpOv0ysQpLRUvUYtj5a1YkKRk66eAAVx82')
-ON CONFLICT (email) DO UPDATE
-    SET password_hash = COALESCE("Users".password_hash, EXCLUDED.password_hash);
+INSERT INTO "Users" (full_name, birth_date, email, registration_date) VALUES
+    ('Alice Johnson',  '1990-03-15', 'alice@example.com', CURRENT_DATE - 120),
+    ('Bob Smith',      '1985-07-22', 'bob@example.com',   CURRENT_DATE - 100),
+    ('Carol Williams', '1995-11-05', 'carol@example.com', CURRENT_DATE - 80)
+ON CONFLICT (email) DO NOTHING;
 
 -- Doctors
 INSERT INTO "Doctors" (full_name, specialty, license_number) VALUES

@@ -11,6 +11,7 @@ build/
 .DS_Store
 .angular/
 .pytest_cache/
+output/pdf/*.pdf
 backend/private/
 *.log
 *.db
