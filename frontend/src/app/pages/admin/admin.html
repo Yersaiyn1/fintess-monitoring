@@ -6,7 +6,7 @@
 
   <section class="heading">
     <p class="eyebrow">{{ 'ADMINISTRATION' | t }}</p>
-    <h1>{{ 'Doctor applications' | t }}</h1>
+    <h1>{{ 'Trainer applications' | t }}</h1>
     <p>{{ 'Review the submitted professional details and verification documents.' | t }}</p>
   </section>
 
@@ -28,8 +28,8 @@
           </div>
           <dl class="details">
             <div><dt>{{ 'Email' | t }}</dt><dd>{{ application.email }}</dd></div>
-            <div><dt>{{ 'Specialty' | t }}</dt><dd>{{ application.specialty }}</dd></div>
-            <div><dt>{{ 'License number' | t }}</dt><dd>{{ application.license_number }}</dd></div>
+            <div><dt>{{ 'Training focus' | t }}</dt><dd>{{ application.training_focus }}</dd></div>
+            <div><dt>{{ 'Qualification reference' | t }}</dt><dd>{{ application.qualification_reference }}</dd></div>
             <div><dt>{{ 'Submitted' | t }}</dt><dd>{{ application.submitted_at.slice(0, 10) }}</dd></div>
           </dl>
           <div class="documents">
@@ -42,7 +42,7 @@
           </div>
           <div class="actions">
             <button type="button" class="reject" [disabled]="busyId() === application.application_id" (click)="reject(application)">{{ 'Reject' | t }}</button>
-            <button type="button" class="approve" [disabled]="busyId() === application.application_id" (click)="approve(application)">{{ (busyId() === application.application_id ? 'Saving…' : 'Approve doctor') | t }}</button>
+            <button type="button" class="approve" [disabled]="busyId() === application.application_id" (click)="approve(application)">{{ (busyId() === application.application_id ? 'Saving…' : 'Approve trainer') | t }}</button>
           </div>
         </article>
       }

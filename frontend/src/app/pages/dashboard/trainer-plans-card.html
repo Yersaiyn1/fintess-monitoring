@@ -1,0 +1,19 @@
+<section class="plans-card" aria-labelledby="member-plans-title">
+  <div class="head"><div><p class="eyebrow">{{ 'COACHING' | t }}</p><h2 id="member-plans-title">{{ 'Training plans' | t }}</h2><p class="muted">{{ 'Tasks assigned by your trainer.' | t }}</p></div><span class="count">{{ activePlans().length }} {{ 'active' | t }}</span></div>
+  @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
+  @if (loading()) { <p class="muted" role="status">{{ 'Loading plans…' | t }}</p> }
+  @else if (plans().length) {
+    <div class="plan-list">
+      @for (plan of plans(); track plan.plan_id) {
+        <article [class.completed]="plan.status === 'completed'">
+          <div class="plan-info"><div class="title-row"><h3>{{ plan.title }}</h3><span>{{ (plan.status === 'active' ? 'In progress' : 'Completed') | t }}</span></div>
+            <p class="byline">{{ 'From' | t }} {{ plan.trainer_name }}@if (plan.target_date) { <span> | {{ 'Due' | t }} {{ plan.target_date | date:'mediumDate' }}</span> }</p>
+            @if (plan.description) { <p class="description">{{ plan.description }}</p> }
+          </div>
+          @if (plan.status === 'active') { <button type="button" [disabled]="busy() === plan.plan_id" (click)="complete(plan)">{{ busy() === plan.plan_id ? ('Saving…' | t) : ('Mark complete' | t) }}</button> }
+        </article>
+      }
+    </div>
+    @if (completedCount()) { <p class="completed-note">{{ completedCount() }} {{ 'plans completed' | t }}</p> }
+  } @else { <p class="empty muted">{{ 'Your trainer has not assigned a plan yet.' | t }}</p> }
+</section>

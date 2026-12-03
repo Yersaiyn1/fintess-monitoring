@@ -11,6 +11,9 @@ import { ProgressRing } from '../../shared/progress-ring/progress-ring';
 import { StatCard } from '../../shared/stat-card/stat-card';
 import { UserPreferencesService } from '../../core/services/user-preferences.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { TrainerConnectionsCard } from './trainer-connections-card';
+import { TrainerFeedbackCard } from './trainer-feedback-card';
+import { TrainerPlansCard } from './trainer-plans-card';
 
 interface MetricOption {
   key: WeeklyMetric;
@@ -21,7 +24,7 @@ interface MetricOption {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DecimalPipe, StatCard, ProgressRing, BarChart, TranslatePipe],
+  imports: [DecimalPipe, StatCard, ProgressRing, BarChart, TranslatePipe, TrainerConnectionsCard, TrainerFeedbackCard, TrainerPlansCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',

@@ -1,26 +1,37 @@
-<section [attr.aria-label]="'Doctor access reminders' | t" [attr.aria-busy]="busy()">
-  <header>
-    <div><h2>{{ 'Doctor access reminders' | t }}</h2>
-      @if (!busy() && !error()) { <p aria-live="polite">{{ unread() }} {{ 'unread' | t }}</p> }
-    </div>
-    @if (unread() && !error()) {
-      <button [disabled]="busy()" (click)="mark()">{{ 'Mark all as read' | t }}</button>
-    }
+<section class="inbox" [attr.aria-label]="'Notifications' | t" [attr.aria-busy]="busy()">
+  <header class="inbox-heading">
+    <h2>{{ 'Notifications' | t }}</h2>
+    <a class="inbox-settings" routerLink="/settings" [attr.aria-label]="'Settings' | t"><app-icon name="settings" [size]="23" /></a>
   </header>
-  @if (error()) {
-    <p role="alert">{{ error() | t }} <button (click)="refresh()">{{ 'Retry' | t }}</button></p>
-  } @else if (busy() && !items().length) {
-    <p role="status">{{ 'Loading reminders…' | t }}</p>
-  } @else {
-    @for (item of items(); track item.doctor_id) {
-      <article>
-        <div><strong>{{ item.doctor_name }}</strong>
-          <p>{{ 'Access expires in' | t }} {{ item.days_left }} {{ (item.days_left === 1 ? 'day' : 'days') | t }} · {{ item.access_end }}</p>
-          @if (item.priority === 'HIGH') { <b>{{ 'High priority' | t }}</b> }
-        </div>
-        @if (item.is_read) { <span>{{ 'Read' | t }}</span> }
-        @else { <button [disabled]="busy()" (click)="mark(item)">{{ 'Mark as read' | t }}</button> }
-      </article>
-    } @empty { <p>{{ 'No doctor access expires in the next seven days.' | t }}</p> }
+  @if (items().length > 0) {
+    <div class="inbox-controls"><p class="muted">{{ unread() }} {{ 'unread notifications' | t }}</p>
+      @if (unread() && !error()) { <button class="primary" [disabled]="busy()" (click)="mark()">{{ 'Mark all as read' | t }}</button> }
+    </div>
+  }
+  @if (items().length > 0 || unreadOnly()) {
+  <div class="inbox-toolbar" role="group" [attr.aria-label]="'Notification filters' | t">
+    <button type="button" [class.active]="!unreadOnly()" (click)="unreadOnly.set(false)">{{ 'All' | t }} <span>{{ items().length }}</span></button>
+    <button type="button" [class.active]="unreadOnly()" (click)="unreadOnly.set(true)">{{ 'Unread' | t }} <span>{{ unread() }}</span></button>
+  </div>
+  }
+  @if (error()) { <p class="error" role="alert">{{ error() | t }} <button (click)="refresh()">{{ 'Retry' | t }}</button></p> }
+  @else if (busy() && !items().length) { <p class="empty" role="status">{{ 'Loading notifications…' | t }}</p> }
+  @else {
+    <div class="notification-list">
+      @for (item of visibleItems(); track item.notification_id) {
+        <article class="notification" [class.unread]="!item.is_read">
+          <span class="notification-icon" [class.feedback]="item.kind === 'trainer_feedback'" aria-hidden="true">{{ item.kind === 'trainer_feedback' ? '✦' : '◷' }}</span>
+          <div class="notification-content"><div class="notification-title"><h3>{{ (item.kind === 'trainer_access' ? 'Trainer access reminder' : item.title) | t }}</h3>@if (!item.is_read) { <span class="unread-dot" [attr.aria-label]="'Unread' | t"></span> }</div>
+            @if (item.kind === 'trainer_access') { <p>{{ 'Trainer access for' | t }} {{ item.title }} {{ 'expires in' | t }} {{ item.days_remaining }} {{ (item.days_remaining === 1 ? 'day' : 'days') | t }}.</p> }
+            @else { <p>{{ item.message }}</p> }
+            <time>{{ item.created_at | date:'medium' }}</time>
+          </div>
+          @if (item.is_read) { <span class="read-label">{{ 'Read' | t }}</span> }
+          @else { <button class="mark-one" [disabled]="busy()" (click)="mark(item)">{{ 'Mark as read' | t }}</button> }
+        </article>
+      } @empty {
+        <div class="empty"><app-icon name="bell" [size]="86" /><h3>{{ unreadOnly() ? ('No unread notifications.' | t) : ('No notifications yet.' | t) }}</h3><p>{{ 'Trainer feedback and access reminders will appear here.' | t }}</p></div>
+      }
+    </div>
   }
 </section>

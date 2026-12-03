@@ -13,7 +13,7 @@ async def log_rls_mismatch(
     session: AsyncSession,
     endpoint: str,
     user_id: int | None,
-    doctor_id: int | None,
+    trainer_id: int | None,
     stmt: sa.Select,
 ) -> None:
     """Execute *stmt* twice – once with RLS, once without – and log mismatches.
@@ -21,7 +21,7 @@ async def log_rls_mismatch(
     Args:
         session: Async DB session (already in a transaction).
         endpoint: API path for logging.
-        user_id / doctor_id: optional identifiers from request headers.
+        user_id / trainer_id: optional principal identifiers.
         stmt: The SQLAlchemy Select object that will be executed.
     """
     # Normal execution (RLS enforced) – reuse the original session.
@@ -41,7 +41,7 @@ async def log_rls_mismatch(
         log_entry = RlsMismatchLog(
             endpoint=endpoint,
             user_id=user_id,
-            doctor_id=doctor_id,
+            trainer_id=trainer_id,
             rows_mismatched=abs(len(rows_rls) - len(rows_no_rls)),
             details=details,
         )

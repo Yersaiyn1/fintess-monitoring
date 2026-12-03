@@ -6,14 +6,14 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.middleware import DoctorAccessLogMiddleware
+from app.api.middleware import TrainerAccessLogMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 
 app = FastAPI(title="Fitness Monitoring API", version="0.1.0")
 
-app.add_middleware(DoctorAccessLogMiddleware)
+app.add_middleware(TrainerAccessLogMiddleware)
 # Added last = outermost, so CORS headers are present on every response (also on errors).
 app.add_middleware(
     CORSMiddleware,

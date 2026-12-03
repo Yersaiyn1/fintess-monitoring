@@ -6,8 +6,8 @@ from sqlalchemy import select, and_, func
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import User
-from app.models.doctor import Doctor
-from app.models.doctor_access import DoctorAccess
+from app.models.trainer import Trainer
+from app.models.trainer_access import TrainerAccess
 from app.models.access_log import AccessLog
 import logging
 
@@ -28,7 +28,7 @@ async def get_current_user(
     )
     if credentials is None:
         raise unauthorized
-    user_id = decode_access_token(credentials.credentials, expected_role="patient")
+    user_id = decode_access_token(credentials.credentials, expected_role="member")
     if user_id is None:
         raise unauthorized
     user = await db.get(User, user_id)
@@ -58,45 +58,45 @@ async def get_current_admin(
     return user
 
 
-async def get_current_doctor(
+async def get_current_trainer(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: AsyncSession = Depends(get_db),
-) -> Doctor:
-    """Return the authenticated doctor from a role-scoped bearer token."""
+) -> Trainer:
+    """Return the authenticated trainer from a role-scoped bearer token."""
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated as a doctor.",
+        detail="Not authenticated as a trainer.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     if credentials is None:
         raise unauthorized
-    doctor_id = decode_access_token(credentials.credentials, expected_role="doctor")
-    if doctor_id is None:
+    trainer_id = decode_access_token(credentials.credentials, expected_role="trainer")
+    if trainer_id is None:
         raise unauthorized
-    doctor = await db.get(Doctor, doctor_id)
-    if doctor is None or not doctor.email or not doctor.password_hash:
+    trainer = await db.get(Trainer, trainer_id)
+    if trainer is None or not trainer.email or not trainer.password_hash:
         raise unauthorized
-    return doctor
+    return trainer
 
 
-async def get_verified_doctor(
+async def get_verified_trainer(
     user_id: int,
-    doctor: Doctor = Depends(get_current_doctor),
+    trainer: Trainer = Depends(get_current_trainer),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """
-    Dependency that verifies doctor has ACTIVE access to the patient's data.
+    Dependency that verifies a trainer has ACTIVE access to the member's data.
     Filters access_end > now() directly in SQL — cannot be bypassed by endpoint code.
-    Returns dict with doctor_id and user_id.
+    Returns dict with trainer_id and user_id.
     Raises HTTP 403 if access is expired or not found.
     """
     result = await db.execute(
-        select(DoctorAccess).where(
+        select(TrainerAccess).where(
             and_(
-                DoctorAccess.doctor_id == doctor.doctor_id,
-                DoctorAccess.user_id == user_id,
-                DoctorAccess.access_end > func.current_date(),
-                DoctorAccess.access_start <= func.current_date(),
+                TrainerAccess.trainer_id == trainer.trainer_id,
+                TrainerAccess.user_id == user_id,
+                TrainerAccess.access_end > func.current_date(),
+                TrainerAccess.access_start <= func.current_date(),
             )
         )
     )
@@ -104,7 +104,7 @@ async def get_verified_doctor(
     if access is None:
         # Log the denied attempt
         log_entry = AccessLog(
-            doctor_id=doctor.doctor_id,
+            trainer_id=trainer.trainer_id,
             user_id=user_id,
             endpoint="<checked_in_dep>",
             result="DENIED",
@@ -113,6 +113,6 @@ async def get_verified_doctor(
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Doctor does not have active access to this patient's data.",
+            detail="Trainer does not have active access to this member's data.",
         )
-    return {"doctor_id": doctor.doctor_id, "user_id": user_id, "db": db}
+    return {"trainer_id": trainer.trainer_id, "user_id": user_id, "db": db}

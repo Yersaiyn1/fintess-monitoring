@@ -9,8 +9,8 @@ class AccessLog(Base):
     __tablename__ = "Access_Log"
 
     log_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    doctor_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("Doctors.doctor_id"), nullable=False, index=True
+    trainer_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("Trainers.trainer_id"), nullable=False, index=True
     )
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("Users.user_id"), nullable=False, index=True

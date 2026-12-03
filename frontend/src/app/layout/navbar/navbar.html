@@ -9,9 +9,32 @@
   </div>
 
   <div class="actions">
-    <a class="icon-btn" routerLink="/notifications" [attr.aria-label]="'Notifications' | t">
-      <app-icon name="bell" [size]="20" />
-    </a>
+    <div class="notification-menu">
+      <button type="button" class="icon-btn notification-link" [class.open]="notificationsOpen()" [attr.aria-label]="'Notifications' | t" [attr.aria-expanded]="notificationsOpen()" aria-controls="notification-popover" (click)="toggleNotifications()">
+        <app-icon name="bell" [size]="20" />
+        @if (unreadCount()) { <span class="notification-count">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span> }
+      </button>
+      @if (notificationsOpen()) {
+        <section class="notification-popover" id="notification-popover" [attr.aria-label]="'Notifications' | t">
+          <header><strong>{{ 'Notifications' | t }}</strong><span>{{ unreadCount() }} {{ 'unread' | t }}</span></header>
+          @if (notificationPreview().length) {
+            <div class="notification-preview-list">
+              @for (item of notificationPreview(); track item.notification_id) {
+                <button class="notification-preview" type="button" [class.unread]="!item.is_read" (click)="openNotification(item)">
+                  <span class="preview-dot" [class.feedback]="item.kind === 'trainer_feedback'"></span>
+                  <span class="preview-copy"><strong>{{ (item.kind === 'trainer_feedback' ? 'Trainer feedback' : 'Trainer access reminder') | t }}</strong>
+                    @if (item.kind === 'trainer_feedback') { <span>{{ item.message }}</span> }
+                    @else { <span>{{ 'Trainer access for' | t }} {{ item.title }} {{ 'expires in' | t }} {{ item.days_remaining }} {{ (item.days_remaining === 1 ? 'day' : 'days') | t }}.</span> }
+                    <small>{{ item.created_at | date:'short' }}</small>
+                  </span>
+                </button>
+              }
+            </div>
+          } @else { <p class="notification-empty">{{ 'No notifications yet.' | t }}</p> }
+          <a class="all-notifications" routerLink="/notifications" (click)="closeNotifications()">{{ 'See all notifications' | t }}</a>
+        </section>
+      }
+    </div>
     <a class="user" routerLink="/profile" [attr.aria-label]="'Open profile' | t">
       <span class="avatar" aria-hidden="true">{{ auth.initials() }}</span>
       <span class="who">{{ auth.user()?.fullName }}</span>

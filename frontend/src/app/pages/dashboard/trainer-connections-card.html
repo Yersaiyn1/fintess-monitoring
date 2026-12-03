@@ -1,0 +1,59 @@
+<section class="connection-card" aria-labelledby="trainer-connections-title">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">{{ 'YOUR SUPPORT' | t }}</p>
+      <h2 id="trainer-connections-title">{{ 'Trainer connections' | t }}</h2>
+      <p class="muted">{{ 'Choose a trainer. They only see your health readings after they accept.' | t }}</p>
+    </div>
+    <button class="refresh" type="button" (click)="reload()" [disabled]="loading()">{{ 'Refresh' | t }}</button>
+  </div>
+
+  @if (error()) { <p class="message error" role="alert">{{ error() | t }}</p> }
+  @if (notice()) { <p class="message success" role="status">{{ notice() | t }}</p> }
+  @if (loading()) {
+    <p class="muted" role="status">{{ 'Loading trainer connections…' | t }}</p>
+  } @else if (data(); as connections) {
+    @if (connections.pending_requests.length) {
+      @for (request of connections.pending_requests; track request.request_id) {
+        <article class="connection-row pending">
+          <div class="person"><span class="avatar">{{ request.trainer.full_name.slice(0, 1) }}</span><div>
+            <strong>{{ request.trainer.full_name }}</strong>
+            <span class="muted">{{ (request.trainer.training_focus || 'Fitness training') | t }} · {{ 'Waiting for approval' | t }}</span>
+          </div></div>
+          <button class="secondary" type="button" [disabled]="busy() !== ''" (click)="cancel(request.request_id)">{{ 'Cancel request' | t }}</button>
+        </article>
+      }
+    }
+
+    @if (connections.active_trainers.length) {
+      <h3 class="subheading">{{ 'Your active trainers' | t }}</h3>
+      @for (connection of connections.active_trainers; track connection.trainer.trainer_id) {
+        <article class="connection-row">
+          <div class="person"><span class="avatar active">{{ connection.trainer.full_name.slice(0, 1) }}</span><div>
+            <strong>{{ connection.trainer.full_name }}</strong>
+            <span class="muted">{{ (connection.trainer.training_focus || 'Fitness training') | t }} · {{ 'Access ends' | t }} {{ connection.access_end | date:'mediumDate' }}</span>
+          </div></div>
+          <button class="secondary danger" type="button" [disabled]="busy() !== ''" (click)="disconnect(connection.trainer.trainer_id)">{{ 'Disconnect' | t }}</button>
+        </article>
+      }
+    }
+
+    <h3 class="subheading">{{ 'Available trainers' | t }}</h3>
+    @for (trainer of availableTrainers(); track trainer.trainer_id) {
+      <article class="connection-row">
+        <div class="person"><span class="avatar">{{ trainer.full_name.slice(0, 1) }}</span><div>
+          <strong>{{ trainer.full_name }}</strong>
+          <span class="muted">{{ (trainer.training_focus || 'Fitness training') | t }}</span>
+        </div></div>
+        <button class="primary" type="button" [disabled]="busy() !== '' || !!pendingRequest()" (click)="request(trainer.trainer_id)">{{ 'Request connection' | t }}</button>
+      </article>
+    } @empty {
+      @if (!connections.active_trainers.length) {
+        <p class="empty muted">{{ 'No verified trainers are available yet.' | t }}</p>
+      } @else {
+        <p class="empty muted">{{ 'You are connected to all available trainers.' | t }}</p>
+      }
+    }
+    <p class="privacy-note">{{ 'If accepted, sharing lasts 90 days. You can disconnect at any time.' | t }}</p>
+  }
+</section>

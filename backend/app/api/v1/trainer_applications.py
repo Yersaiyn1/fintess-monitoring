@@ -1,4 +1,4 @@
-"""Public doctor application intake. Uploaded files stay outside the static web root."""
+"""Public trainer application intake. Uploaded files stay outside the static web root."""
 import re
 from pathlib import Path
 from uuid import uuid4
@@ -12,9 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import get_db
-from app.models.doctor import Doctor
-from app.models.doctor_application import DoctorApplication
-from app.schemas.doctor_application import DoctorApplicationResponse
+from app.models.trainer import Trainer
+from app.models.trainer_application import TrainerApplication
+from app.schemas.trainer_application import TrainerApplicationResponse
 
 router = APIRouter()
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -33,21 +33,21 @@ def _document_type(content: bytes) -> tuple[str, str] | None:
     return None
 
 
-@router.post("", response_model=DoctorApplicationResponse, status_code=status.HTTP_201_CREATED)
-async def submit_doctor_application(
+@router.post("", response_model=TrainerApplicationResponse, status_code=status.HTTP_201_CREATED)
+async def submit_trainer_application(
     full_name: str = Form(..., max_length=255),
     email: str = Form(..., max_length=255),
-    specialty: str = Form(..., max_length=255),
-    license_number: str = Form(..., max_length=100),
+    training_focus: str = Form(..., max_length=255),
+    qualification_reference: str = Form(..., max_length=100),
     password: str = Form(..., min_length=8, max_length=64),
     documents: list[UploadFile] = File(...),
     db: AsyncSession = Depends(get_db),
 ):
     name = full_name.strip()
-    specialty = specialty.strip()
-    license_value = license_number.strip()
-    if not name or not specialty or not license_value:
-        raise HTTPException(422, "Name, specialty and license number are required.")
+    training_focus = training_focus.strip()
+    qualification_reference = qualification_reference.strip()
+    if not name or not training_focus or not qualification_reference:
+        raise HTTPException(422, "Name, training focus and qualification reference are required.")
     try:
         normalized_email = str(EMAIL_ADAPTER.validate_python(email.strip().lower()))
     except ValidationError:
@@ -57,22 +57,22 @@ async def submit_doctor_application(
     if not 1 <= len(documents) <= MAX_DOCUMENTS:
         raise HTTPException(422, f"Upload between 1 and {MAX_DOCUMENTS} verification documents.")
 
-    existing_doctor = await db.execute(select(Doctor.doctor_id).where(
-        (func.lower(Doctor.email) == normalized_email) |
-        (func.lower(Doctor.license_number) == license_value.lower())
+    existing_trainer = await db.execute(select(Trainer.trainer_id).where(
+        (func.lower(Trainer.email) == normalized_email) |
+        (func.lower(Trainer.qualification_reference) == qualification_reference.lower())
     ).limit(1))
-    pending = await db.execute(select(DoctorApplication.application_id).where(
-        DoctorApplication.status == "pending",
-        (func.lower(DoctorApplication.email) == normalized_email) |
-        (func.lower(DoctorApplication.license_number) == license_value.lower()),
+    pending = await db.execute(select(TrainerApplication.application_id).where(
+        TrainerApplication.status == "pending",
+        (func.lower(TrainerApplication.email) == normalized_email) |
+        (func.lower(TrainerApplication.qualification_reference) == qualification_reference.lower()),
     ).limit(1))
-    if existing_doctor.scalar_one_or_none() is not None or pending.scalar_one_or_none() is not None:
-        raise HTTPException(409, "A doctor account or pending application already uses that email or license number.")
+    if existing_trainer.scalar_one_or_none() is not None or pending.scalar_one_or_none() is not None:
+        raise HTTPException(409, "A trainer account or pending application already uses that email or qualification reference.")
 
     stored_documents: list[dict] = []
     saved_paths: list[Path] = []
     total_size = 0
-    settings.DOCTOR_APPLICATIONS_DIR.mkdir(parents=True, exist_ok=True)
+    settings.TRAINER_APPLICATIONS_DIR.mkdir(parents=True, exist_ok=True)
     try:
         for upload in documents:
             content = await upload.read(MAX_FILE_BYTES + 1)
@@ -87,7 +87,7 @@ async def submit_doctor_application(
             content_type, extension = detected
             document_id = uuid4().hex
             stored_name = f"{document_id}{extension}"
-            destination = settings.DOCTOR_APPLICATIONS_DIR / stored_name
+            destination = settings.TRAINER_APPLICATIONS_DIR / stored_name
             destination.write_bytes(content)
             saved_paths.append(destination)
             original_name = Path((upload.filename or "document").replace("\\", "/")).name[:255]
@@ -99,11 +99,11 @@ async def submit_doctor_application(
                 "size": len(content),
             })
 
-        application = DoctorApplication(
+        application = TrainerApplication(
             full_name=name,
             email=normalized_email,
-            specialty=specialty,
-            license_number=license_value,
+            training_focus=training_focus,
+            qualification_reference=qualification_reference,
             password_hash=hash_password(password),
             documents=stored_documents,
         )
@@ -119,7 +119,7 @@ async def submit_doctor_application(
         await db.rollback()
         for path in saved_paths:
             path.unlink(missing_ok=True)
-        raise HTTPException(409, "A pending application already uses that email or license number.")
+        raise HTTPException(409, "A pending application already uses that email or qualification reference.")
     except Exception:
         await db.rollback()
         for path in saved_paths:

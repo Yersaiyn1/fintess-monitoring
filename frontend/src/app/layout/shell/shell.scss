@@ -8,6 +8,8 @@
 .main { margin-left: var(--sidebar-w); min-height: 100vh; }
 .content { padding: 18px 32px 40px; max-width: 1280px; }
 
+.notifications-view .content { max-width: none; padding: 0; }
+
 @media (min-width: 901px) {
   .side { width: 72px; transition: width 200ms ease; }
   .shell[data-sidebar-mode='hover'] .side:hover,

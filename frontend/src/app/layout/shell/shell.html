@@ -1,4 +1,4 @@
-<div class="shell" [class.open]="menuOpen()" [attr.data-sidebar-mode]="preferences().sidebarMode">
+<div class="shell" [class.open]="menuOpen()" [class.notifications-view]="pageTitle() === 'Notifications'" [attr.data-sidebar-mode]="preferences().sidebarMode">
   <div class="side"><app-sidebar (navigated)="closeMenu()" (closeRequested)="closeMenu()" /></div>
   <button type="button" class="scrim" [attr.aria-label]="'Close menu' | t" tabindex="-1" (click)="closeMenu()"></button>
 

@@ -5,7 +5,7 @@ and add ONE line below.
 """
 from fastapi import APIRouter
 
-from app.api.v1 import admin, analytics, auth, dashboard, doctor, doctor_applications, notifications, sync, workouts
+from app.api.v1 import admin, analytics, auth, connections, dashboard, notifications, sync, trainer, trainer_applications, workouts
 
 api_router = APIRouter()
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
@@ -14,8 +14,9 @@ api_router.include_router(notifications.router, prefix="/notifications", tags=["
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(dashboard.router, tags=["dashboard"])
 api_router.include_router(sync.router, prefix="/sync", tags=["sync"])
-api_router.include_router(doctor.router, prefix="/doctor", tags=["doctor"])
-api_router.include_router(doctor_applications.router, prefix="/doctor-applications", tags=["doctor applications"])
+api_router.include_router(trainer.router, prefix="/trainer", tags=["trainer"])
+api_router.include_router(connections.router, prefix="/connections", tags=["trainer connections"])
+api_router.include_router(trainer_applications.router, prefix="/trainer-applications", tags=["trainer applications"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
 
 # Phase 2 — Activity Tracking
