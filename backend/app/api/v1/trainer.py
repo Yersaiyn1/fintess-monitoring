@@ -23,6 +23,8 @@ from app.models.trainer_access import TrainerAccess
 from app.models.trainer_connection_request import TrainerConnectionRequest
 from app.models.trainer_member_comment import TrainerMemberComment
 from app.models.trainer_member_plan import TrainerMemberPlan
+from app.models.trainer_member_plan_completion import TrainerMemberPlanCompletion
+from app.models.trainer_member_task import TrainerMemberTask
 from app.models.user import User
 from app.models.workout import Workout
 from app.schemas.health_reading import HealthReadingResponse
@@ -39,6 +41,9 @@ from app.schemas.trainer_connection import (
     TrainerMemberCommentResponse,
     TrainerMemberPlanCreate,
     TrainerMemberPlanResponse,
+    TrainerMemberTaskCreate,
+    TrainerMemberTaskResponse,
+    TrainerMemberPlanCompletionResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -341,14 +346,26 @@ async def get_member_plans(
         .where(TrainerMemberPlan.trainer_id == access["trainer_id"], TrainerMemberPlan.user_id == user_id)
         .order_by(TrainerMemberPlan.status, TrainerMemberPlan.target_date, TrainerMemberPlan.created_at.desc())
     )
+    plan_rows = rows.all()
+    plan_ids = [plan.plan_id for plan, _ in plan_rows]
+    completion_rows = await db.execute(
+        select(TrainerMemberPlanCompletion.plan_id, TrainerMemberPlanCompletion.completed_on)
+        .where(TrainerMemberPlanCompletion.plan_id.in_(plan_ids))
+        .order_by(TrainerMemberPlanCompletion.completed_on)
+    ) if plan_ids else None
+    completed_by_plan: dict[int, list[date]] = {}
+    for plan_id, completed_on in (completion_rows.all() if completion_rows else []):
+        completed_by_plan.setdefault(plan_id, []).append(completed_on)
     return [
         TrainerMemberPlanResponse(
             plan_id=plan.plan_id, user_id=plan.user_id, trainer_id=plan.trainer_id,
             trainer_name=trainer_name, title=plan.title, description=plan.description,
+            frequency_per_week=plan.frequency_per_week, schedule_days=plan.schedule_days,
+            completed_sessions=completed_by_plan.get(plan.plan_id, []), exercises=plan.exercises,
             target_date=plan.target_date, status=plan.status, created_at=plan.created_at,
             completed_at=plan.completed_at,
         )
-        for plan, trainer_name in rows.all()
+        for plan, trainer_name in plan_rows
     ]
 
 
@@ -369,6 +386,9 @@ async def create_member_plan(
     plan = TrainerMemberPlan(
         trainer_id=access["trainer_id"], user_id=user_id, title=title,
         description=payload.description.strip(), target_date=payload.target_date,
+        frequency_per_week=payload.frequency_per_week,
+        schedule_days=payload.schedule_days,
+        exercises=[exercise.model_dump() for exercise in payload.exercises],
     )
     db.add(plan)
     await db.commit()
@@ -376,7 +396,9 @@ async def create_member_plan(
     return TrainerMemberPlanResponse(
         plan_id=plan.plan_id, user_id=plan.user_id, trainer_id=plan.trainer_id,
         trainer_name=trainer.full_name if trainer else "Trainer", title=plan.title,
-        description=plan.description, target_date=plan.target_date, status=plan.status,
+        description=plan.description, frequency_per_week=plan.frequency_per_week,
+        schedule_days=plan.schedule_days, completed_sessions=[],
+        exercises=plan.exercises, target_date=plan.target_date, status=plan.status,
         created_at=plan.created_at, completed_at=plan.completed_at,
     )
 
@@ -394,6 +416,88 @@ async def delete_member_plan(
     await db.delete(plan)
     await db.commit()
     return ConnectionActionResponse(status="deleted", message="Training plan deleted.")
+
+
+@router.post("/members/{user_id}/plans/{plan_id}/sessions/complete", response_model=TrainerMemberPlanCompletionResponse)
+async def complete_member_plan_session(
+    user_id: int, plan_id: int, access: dict = Depends(get_verified_trainer),
+):
+    db: AsyncSession = access["db"]
+    plan = await db.get(TrainerMemberPlan, plan_id)
+    if plan is None or plan.user_id != user_id or plan.trainer_id != access["trainer_id"]:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Training plan not found.")
+    today = await db.scalar(select(func.current_date()))
+    weekdays = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    if weekdays[today.weekday()] not in plan.schedule_days:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This plan has no workout scheduled for today.")
+    completion = TrainerMemberPlanCompletion(plan_id=plan_id, completed_on=today)
+    db.add(completion)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Today's workout is already marked complete.")
+    return TrainerMemberPlanCompletionResponse(plan_id=plan_id, completed_on=today)
+
+
+@router.get("/members/{user_id}/tasks", response_model=List[TrainerMemberTaskResponse])
+async def get_member_tasks(user_id: int, access: dict = Depends(get_verified_trainer)):
+    db: AsyncSession = access["db"]
+    rows = await db.execute(
+        select(TrainerMemberTask, Trainer.full_name)
+        .join(Trainer, Trainer.trainer_id == TrainerMemberTask.trainer_id)
+        .where(TrainerMemberTask.trainer_id == access["trainer_id"], TrainerMemberTask.user_id == user_id)
+        .order_by(TrainerMemberTask.status, TrainerMemberTask.due_date, TrainerMemberTask.created_at.desc())
+    )
+    return [
+        TrainerMemberTaskResponse(
+            task_id=task.task_id, user_id=task.user_id, trainer_id=task.trainer_id,
+            trainer_name=name, title=task.title, description=task.description,
+            due_date=task.due_date, priority=task.priority, category=task.category, status=task.status,
+            created_at=task.created_at, completed_at=task.completed_at,
+        )
+        for task, name in rows.all()
+    ]
+
+
+@router.post("/members/{user_id}/tasks", response_model=TrainerMemberTaskResponse, status_code=status.HTTP_201_CREATED)
+async def create_member_task(
+    user_id: int, payload: TrainerMemberTaskCreate, access: dict = Depends(get_verified_trainer),
+):
+    db: AsyncSession = access["db"]
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Task title cannot be empty.")
+    today = await db.scalar(select(func.current_date()))
+    if payload.due_date is not None and payload.due_date < today:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Task due date cannot be in the past.")
+    task = TrainerMemberTask(
+        trainer_id=access["trainer_id"], user_id=user_id, title=title,
+        description=payload.description.strip(), due_date=payload.due_date,
+        priority=payload.priority, category=payload.category,
+    )
+    db.add(task)
+    await db.commit()
+    await db.refresh(task)
+    trainer = await db.get(Trainer, access["trainer_id"])
+    return TrainerMemberTaskResponse(
+        task_id=task.task_id, user_id=task.user_id, trainer_id=task.trainer_id,
+        trainer_name=trainer.full_name if trainer else "Trainer", title=task.title,
+        description=task.description, due_date=task.due_date, priority=task.priority,
+        category=task.category,
+        status=task.status, created_at=task.created_at, completed_at=task.completed_at,
+    )
+
+
+@router.delete("/members/{user_id}/tasks/{task_id}", response_model=ConnectionActionResponse)
+async def delete_member_task(user_id: int, task_id: int, access: dict = Depends(get_verified_trainer)):
+    db: AsyncSession = access["db"]
+    task = await db.get(TrainerMemberTask, task_id)
+    if task is None or task.user_id != user_id or task.trainer_id != access["trainer_id"]:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found.")
+    await db.delete(task)
+    await db.commit()
+    return ConnectionActionResponse(status="deleted", message="Task deleted.")
 
 
 @router.get("/members/{user_id}/readings", response_model=List[HealthReadingResponse])

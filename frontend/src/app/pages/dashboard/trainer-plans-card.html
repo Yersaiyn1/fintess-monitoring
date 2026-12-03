@@ -9,6 +9,14 @@
           <div class="plan-info"><div class="title-row"><h3>{{ plan.title }}</h3><span>{{ (plan.status === 'active' ? 'In progress' : 'Completed') | t }}</span></div>
             <p class="byline">{{ 'From' | t }} {{ plan.trainer_name }}@if (plan.target_date) { <span> | {{ 'Due' | t }} {{ plan.target_date | date:'mediumDate' }}</span> }</p>
             @if (plan.description) { <p class="description">{{ plan.description }}</p> }
+            <p class="frequency">{{ plan.frequency_per_week }} {{ 'sessions per week' | t }}</p>
+            <div class="week-schedule" [attr.aria-label]="'Weekly schedule' | t">
+              @for (day of weekdays; track day.key) { <span [class.scheduled]="isScheduledDay(plan, day.key)" [class.done]="isDayCompletedThisWeek(plan, day.key)" [class.today]="isToday(day.key)">{{ isDayCompletedThisWeek(plan, day.key) ? '✓' : (day.label | t) }}</span> }
+            </div>
+            <div class="weekly-progress"><div class="progress-label"><strong>{{ 'This week' | t }}</strong><span>{{ sessionsThisWeek(plan) }} / {{ plan.frequency_per_week }} {{ 'sessions' | t }}</span></div><div class="progress-track"><span [style.width.%]="sessionPercent(plan)"></span></div></div>
+            @if (plan.status === 'active' && isTodayScheduled(plan) && !hasCompletedToday(plan)) { <button class="log-session" type="button" [disabled]="busy() === plan.plan_id" (click)="completeSession(plan)">{{ busy() === plan.plan_id ? ('Saving…' | t) : ('Log today’s workout' | t) }}</button> }
+            @else if (plan.status === 'active' && hasCompletedToday(plan)) { <span class="done-today">✓ {{ 'Workout logged today' | t }}</span> }
+            @if (plan.exercises.length) { <ul class="exercise-list">@for (exercise of plan.exercises; track $index) { <li><strong>{{ exercise.name }}</strong> - {{ exercise.sets }} × {{ exercise.reps }} - {{ exercise.rest_seconds }} {{ 'sec rest' | t }}</li> }</ul> }
           </div>
           @if (plan.status === 'active') { <button type="button" [disabled]="busy() === plan.plan_id" (click)="complete(plan)">{{ busy() === plan.plan_id ? ('Saving…' | t) : ('Mark complete' | t) }}</button> }
         </article>

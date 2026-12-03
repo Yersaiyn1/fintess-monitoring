@@ -14,7 +14,9 @@ from app.models.trainer_connection_request import TrainerConnectionRequest
 from app.models.user import User
 from app.models.trainer_member_comment import TrainerMemberComment
 from app.models.trainer_member_plan import TrainerMemberPlan
-from app.schemas.trainer_connection import TrainerMemberCommentResponse, TrainerMemberPlanResponse
+from app.models.trainer_member_plan_completion import TrainerMemberPlanCompletion
+from app.models.trainer_member_task import TrainerMemberTask
+from app.schemas.trainer_connection import TrainerMemberCommentResponse, TrainerMemberPlanCompletionResponse, TrainerMemberPlanResponse, TrainerMemberTaskResponse
 from app.schemas.trainer_connection import (
     ActiveTrainerConnection,
     ConnectionActionResponse,
@@ -60,15 +62,68 @@ async def get_my_trainer_plans(
         .where(TrainerMemberPlan.user_id == member.user_id)
         .order_by(TrainerMemberPlan.status, TrainerMemberPlan.target_date, TrainerMemberPlan.created_at.desc())
     )
+    plan_rows = rows.all()
+    plan_ids = [plan.plan_id for plan, _ in plan_rows]
+    completion_rows = await db.execute(
+        select(TrainerMemberPlanCompletion.plan_id, TrainerMemberPlanCompletion.completed_on)
+        .where(TrainerMemberPlanCompletion.plan_id.in_(plan_ids))
+        .order_by(TrainerMemberPlanCompletion.completed_on)
+    ) if plan_ids else None
+    completed_by_plan: dict[int, list] = {}
+    for plan_id, completed_on in (completion_rows.all() if completion_rows else []):
+        completed_by_plan.setdefault(plan_id, []).append(completed_on)
     return [
         TrainerMemberPlanResponse(
             plan_id=plan.plan_id, user_id=plan.user_id, trainer_id=plan.trainer_id,
             trainer_name=trainer_name, title=plan.title, description=plan.description,
+            frequency_per_week=plan.frequency_per_week, schedule_days=plan.schedule_days,
+            completed_sessions=completed_by_plan.get(plan.plan_id, []), exercises=plan.exercises,
             target_date=plan.target_date, status=plan.status, created_at=plan.created_at,
             completed_at=plan.completed_at,
         )
-        for plan, trainer_name in rows.all()
+        for plan, trainer_name in plan_rows
     ]
+
+
+@router.get("/tasks", response_model=list[TrainerMemberTaskResponse])
+async def get_my_trainer_tasks(member: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    rows = await db.execute(
+        select(TrainerMemberTask, Trainer.full_name)
+        .join(Trainer, Trainer.trainer_id == TrainerMemberTask.trainer_id)
+        .where(TrainerMemberTask.user_id == member.user_id)
+        .order_by(TrainerMemberTask.status, TrainerMemberTask.due_date, TrainerMemberTask.created_at.desc())
+    )
+    return [
+        TrainerMemberTaskResponse(
+            task_id=task.task_id, user_id=task.user_id, trainer_id=task.trainer_id,
+            trainer_name=name, title=task.title, description=task.description,
+            due_date=task.due_date, priority=task.priority, category=task.category, status=task.status,
+            created_at=task.created_at, completed_at=task.completed_at,
+        )
+        for task, name in rows.all()
+    ]
+
+
+@router.post("/tasks/{task_id}/complete", response_model=TrainerMemberTaskResponse)
+async def complete_my_trainer_task(
+    task_id: int, member: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    task = await db.get(TrainerMemberTask, task_id)
+    if task is None or task.user_id != member.user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found.")
+    trainer = await db.get(Trainer, task.trainer_id)
+    if task.status != "completed":
+        task.status = "completed"
+        task.completed_at = datetime.now(timezone.utc)
+        await db.commit()
+        await db.refresh(task)
+    return TrainerMemberTaskResponse(
+        task_id=task.task_id, user_id=task.user_id, trainer_id=task.trainer_id,
+        trainer_name=trainer.full_name if trainer else "Trainer", title=task.title,
+        description=task.description, due_date=task.due_date, priority=task.priority,
+        category=task.category,
+        status=task.status, created_at=task.created_at, completed_at=task.completed_at,
+    )
 
 
 @router.post("/plans/{plan_id}/complete", response_model=TrainerMemberPlanResponse)
@@ -87,9 +142,31 @@ async def complete_my_trainer_plan(
     return TrainerMemberPlanResponse(
         plan_id=plan.plan_id, user_id=plan.user_id, trainer_id=plan.trainer_id,
         trainer_name=trainer.full_name if trainer else "Trainer", title=plan.title,
-        description=plan.description, target_date=plan.target_date, status=plan.status,
+        description=plan.description, frequency_per_week=plan.frequency_per_week,
+        schedule_days=plan.schedule_days, completed_sessions=[], exercises=plan.exercises,
+        target_date=plan.target_date, status=plan.status,
         created_at=plan.created_at, completed_at=plan.completed_at,
     )
+
+
+@router.post("/plans/{plan_id}/sessions/complete", response_model=TrainerMemberPlanCompletionResponse)
+async def complete_my_trainer_plan_session(
+    plan_id: int, member: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    plan = await db.get(TrainerMemberPlan, plan_id)
+    if plan is None or plan.user_id != member.user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Training plan not found.")
+    today = await db.scalar(select(func.current_date()))
+    weekdays = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    if weekdays[today.weekday()] not in plan.schedule_days:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This plan has no workout scheduled for today.")
+    db.add(TrainerMemberPlanCompletion(plan_id=plan_id, completed_on=today))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Today's workout is already marked complete.")
+    return TrainerMemberPlanCompletionResponse(plan_id=plan_id, completed_on=today)
 
 
 @router.get("", response_model=TrainerConnectionOverview)
