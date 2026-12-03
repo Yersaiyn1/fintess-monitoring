@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DashboardDataService } from '../../core/services/dashboard-data.service';
 import { WorkoutTrackerService } from '../../core/services/workout-tracker.service';
@@ -41,6 +40,16 @@ export class Activity {
   protected syncError = '';
   protected readonly enteringReading = signal(false);
   protected readonly savingReading = signal(false);
+  protected readonly readingMetrics = [
+    { field: 'heartRate', label: 'Heart rate', min: 30, max: 220, step: 1 },
+    { field: 'steps', label: 'Steps', min: 0, max: null, step: 1 },
+    { field: 'calories', label: 'Calories', min: 0, max: null, step: 1 },
+  ] as const;
+
+  protected adjustReading(metric: (typeof this.readingMetrics)[number], direction: number): void {
+    const next = (this[metric.field] ?? metric.min) + direction * metric.step;
+    this[metric.field] = Math.min(metric.max ?? Infinity, Math.max(metric.min, next));
+  }
 
   constructor() {
     void this.tracker.init();
@@ -95,6 +104,20 @@ export class Activity {
       this.syncError = 'Add or select a device first.';
       return;
     }
+    if (this.heartRate !== null && (!Number.isInteger(this.heartRate) || this.heartRate < 30 || this.heartRate > 220)) {
+      this.syncError = 'Enter a whole heart rate from 30 to 220 bpm.';
+      return;
+    }
+    const pressure = this.bloodPressure.trim();
+    if (pressure) {
+      const match = /^([0-9]{2,3})\s*\/\s*([0-9]{2,3})$/.exec(pressure);
+      const systolic = Number(match?.[1]);
+      const diastolic = Number(match?.[2]);
+      if (!(systolic >= 40 && systolic <= 300 && diastolic >= 20 && diastolic <= 200 && systolic > diastolic)) {
+        this.syncError = 'Enter blood pressure as systolic/diastolic, for example 120/80.';
+        return;
+      }
+    }
     this.savingReading.set(true);
     try {
       await firstValueFrom(this.syncApi.createReading({
@@ -103,7 +126,7 @@ export class Activity {
         heart_rate_bpm: this.heartRate,
         steps: this.steps,
         calories_kcal: this.calories,
-        blood_pressure: this.bloodPressure || null,
+        blood_pressure: pressure || null,
       }));
       this.resetReading();
       this.syncMessage = 'Reading saved.';

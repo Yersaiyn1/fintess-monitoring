@@ -1,19 +1,17 @@
-# Patient notifications
+﻿# Member notifications
 
-From the patient dashboard, open the bell in the top bar. The list shows active doctor permissions expiring in 1–7 days, soonest first. A permission ending in 1–2 days is marked high priority. Each patient can mark one or all reminders as read. The read date refers to that permission's expiry, so renewing to a different date creates a fresh reminder.
+Open the bell from the member dashboard to see reminders for trainer access expiring in one to seven days and new trainer feedback. Members can mark individual items or all items as read. Access reminders are tied to the expiry date, so a renewed connection can produce a new reminder.
 
-## Start with the team project
+## Local demo
 
-1. Install backend dependencies and configure PostgreSQL in the local .env as described in the root README.
-2. In backend, run python -m alembic upgrade head using the project virtual environment. This adds the nullable Doctor_Access.reminder_read_for column. Existing grants remain valid.
-3. For a local demo database, run python scripts/setup_db.py --seed. This refreshes the fictional records relative to today's date. Use migrations alone on a live database.
-4. Start FastAPI and Angular using the root README. Sign in as a Patient with alice@example.com / Demo1234, then open Notifications. Alice sees Dr. James Chen (one day) and Dr. Elena Petrova (three days). Mark one read, reload, then mark all read. Log out and sign in as bob@example.com with the same demo password to see an empty list.
-5. From backend, run python -m pytest -q tests/test_notifications.py.
+1. Set up the local database with `python scripts/setup_db.py --seed` from `backend/`.
+2. Start FastAPI and Angular using the [README](../README.md#how-to-run).
+3. Sign in as a seeded member using the credentials printed on first seed. To see feedback notifications, sign in as a connected trainer in a separate session, leave feedback, and reopen the member inbox.
 
 ## API
 
-All routes use the authenticated patient from the bearer token.
+The inbox uses the member identity from the bearer token.
 
-- GET /api/v1/notifications lists currently due permissions.
-- POST /api/v1/notifications/{doctor_id}/{expiry}/read acknowledges the matching permission for this patient and expiry date.
-- POST /api/v1/notifications/read-all acknowledges the current patient's due reminders.
+- `GET /api/v1/notifications/inbox` lists access reminders and unread feedback.
+- `POST /api/v1/notifications/inbox/{notification_id}/read` marks one item as read.
+- `POST /api/v1/notifications/inbox/read-all` marks all inbox items as read.

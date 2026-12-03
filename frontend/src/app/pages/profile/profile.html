@@ -1,5 +1,5 @@
 <section class="page">
-  <header><p class="eyebrow">{{ 'ACCOUNT' | t }}</p><h2>{{ 'Profile' | t }}</h2><p>{{ 'Your account details.' | t }}</p></header>
+  <header><h2>{{ 'Profile' | t }}</h2></header>
   @if (auth.user(); as user) {
     <div class="profile-card">
       <div class="avatar" aria-hidden="true">{{ auth.initials() }}</div>

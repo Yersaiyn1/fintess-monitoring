@@ -13,7 +13,7 @@
 | 24B030288 | Pending confirmation | Pending member confirmation |
 | 24B032065 | [akhmet-tolegen07](https://github.com/akhmet-tolegen07) | [Doctor application and admin workflows](https://github.com/Yersaiyn1/fintess-monitoring/commit/7bcec1a) and [settings, profile, and goals](https://github.com/Yersaiyn1/fintess-monitoring/commit/526ff11) |
 
-Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can see the data only if the user gave permission.
+Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can view a member's progress and readings while a connection is active, leave feedback, and assign training plans.
 
 > University team project, KBTU — Information Systems.
 
@@ -22,7 +22,7 @@ Website for monitoring health data from a fitness band. The band measures heart 
 | Component | Status | Evidence |
 | --- | --- | --- |
 | Five or more functions | Partly verified | Registration and login, weekly dashboard, manual reading entry/history, Health Connect import, workout start/stop, and workout history and analytics are present. Backend tests cover these flows. |
-| Multi-language | Implemented | A language switcher and translation catalog are available. |
+| Multi-language | Implemented | The language switcher offers Kazakh, English, and Russian. |
 | Search | Implemented | Workout history supports activity type and date range filters. Trainers can search connected members by name or email. |
 | Admin panel | Partly verified | The admin queue supports reviewing verification documents and approving or rejecting trainer applications. Full verification requires a live administrator and applicant session. |
 
@@ -54,7 +54,7 @@ fitness-monitoring/
 
 ## Database
 
-Five main tables: `Users`, `Devices`, `Health_Readings`, `Trainers`, `Trainer_Access` (bridge table for the M:N relation Users–Trainers), plus `Device_Models`.
+Core tables include `Users`, `Devices`, `Health_Readings`, `Workouts`, and `Trainers`. The coaching workflow uses `Trainer_Connection_Requests`, `Trainer_Access`, `Trainer_Member_Comments`, and `Trainer_Member_Plans`.
 
 Important rules:
 
@@ -101,7 +101,7 @@ npm ci
 npm start
 ```
 
-Register a local demo patient or use the fictional patient credentials generated and printed on the first seed. Re-running the seed preserves existing passwords. Create a separate local account and promote it using the administrator steps below.
+Register a local demo member or use the fictional member credentials generated and printed on the first seed. Re-running the seed preserves existing passwords. Create a separate local account and promote it using the administrator steps below.
 
 Trainer applicants can submit qualifications for administrator review. For manual provisioning after applying migrations, run this from `backend/`:
 
@@ -169,7 +169,7 @@ For device reading entry, history, and deletion, see [Week 13 improvements](docs
 4. Applicants select **Trainer** on the login screen, open **Apply as a trainer**, and submit their qualification details, password, and verification files. Files are restricted to PDF/PNG/JPEG and stored under `backend/private/trainer-applications/`, outside the served frontend. They are not tracked by Git.
 5. The admin reviews the queue and files, then approves or rejects. Approval creates the trainer row with the applicant's password hash; the applicant can then use **Trainer** login.
 
-Members can request a connection from the **Trainer connections** panel on their dashboard. A trainer must accept before seeing health readings. Each accepted connection lasts 90 days, and either side can end it at any time.
+Members can request a connection from the **Trainer connections** panel on their dashboard. A trainer must accept before seeing health readings. Each accepted connection lasts 90 days, and either side can end it at any time. Trainers can review progress, leave feedback, and assign plans. Members can view feedback and mark plans complete.
 
 The application flow requires the latest database migrations and the `python-multipart` dependency. Protect and back up the private documents directory in deployment, and define an appropriate retention period for rejected applications before using this with real qualification documents.
 

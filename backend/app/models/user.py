@@ -18,3 +18,6 @@ class User(Base):
     # bcrypt hash (see app/core/security.py). NULL = account without a password (cannot log in).
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_admin: Mapped[bool] = mapped_column(default=False, nullable=False, server_default="false")
+    daily_step_target: Mapped[int] = mapped_column(Integer, server_default="10000", nullable=False)
+    weekly_workout_target: Mapped[int] = mapped_column(Integer, server_default="4", nullable=False)
+    weekly_minute_target: Mapped[int] = mapped_column(Integer, server_default="150", nullable=False)

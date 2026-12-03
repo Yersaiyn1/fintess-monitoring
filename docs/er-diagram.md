@@ -1,15 +1,21 @@
 # Fitness Monitoring ER diagram
 
-The diagram shows the main application entities in [the schema](../database/schema.sql). The two foreign keys in Doctor Access form its composite primary key.
+The diagram shows the main application entities in [the schema](../database/schema.sql) and [Alembic migrations](../backend/alembic/versions). The two foreign keys in Trainer Access form its composite primary key.
 
 ```mermaid
 erDiagram
     Users ||--o{ Devices : owns
     Devices ||--o{ Health_Readings : records
     Users ||--o{ Workouts : completes
-    Users ||--o{ Doctor_Access : grants
-    Doctors ||--o{ Doctor_Access : receives
-    Users o|--o{ Doctor_Applications : reviews
+    Users ||--o{ Trainer_Access : grants
+    Trainers ||--o{ Trainer_Access : receives
+    Users o|--o{ Trainer_Applications : reviews
+    Users ||--o{ Trainer_Connection_Requests : submits
+    Trainers ||--o{ Trainer_Connection_Requests : receives
+    Users ||--o{ Trainer_Member_Comments : receives
+    Trainers ||--o{ Trainer_Member_Comments : writes
+    Users ||--o{ Trainer_Member_Plans : receives
+    Trainers ||--o{ Trainer_Member_Plans : assigns
     Users {
         int user_id PK
         string email
@@ -29,17 +35,34 @@ erDiagram
         int workout_id PK
         int user_id FK
     }
-    Doctors {
-        int doctor_id PK
-        string license_number
+    Trainers {
+        int trainer_id PK
+        string qualification_reference
     }
-    Doctor_Access {
+    Trainer_Access {
         int user_id PK, FK
-        int doctor_id PK, FK
+        int trainer_id PK, FK
         date access_start
         date access_end
     }
-    Doctor_Applications {
+    Trainer_Connection_Requests {
+        int request_id PK
+        int user_id FK
+        int trainer_id FK
+        string status
+    }
+    Trainer_Member_Comments {
+        int comment_id PK
+        int user_id FK
+        int trainer_id FK
+    }
+    Trainer_Member_Plans {
+        int plan_id PK
+        int user_id FK
+        int trainer_id FK
+        string status
+    }
+    Trainer_Applications {
         int application_id PK
         int reviewed_by_user_id FK
         string status

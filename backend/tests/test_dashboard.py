@@ -85,3 +85,28 @@ async def test_dashboard_endpoint_requires_login_and_matches_frontend_contract(c
 
 async def test_old_unauthenticated_path_with_user_id_is_gone(client):
     assert (await client.get("/api/v1/dashboard/1")).status_code in (404, 405)
+
+
+async def test_goals_persist_for_the_same_account_across_sessions(client):
+    assert (await client.get("/api/v1/goals")).status_code == 401
+    credentials = {"email": "goals@example.com", "password": "GoalTest123"}
+    registration = await client.post("/api/v1/auth/register", json={
+        "full_name": "Goal Member", "birth_date": "2000-01-01", **credentials,
+    })
+    headers = {"Authorization": f"Bearer {registration.json()['access_token']}"}
+    defaults = {"daily_step_target": 10000, "weekly_workout_target": 4, "weekly_minute_target": 150}
+    new_targets = {"daily_step_target": 7500, "weekly_workout_target": 3, "weekly_minute_target": 120}
+    assert (await client.get("/api/v1/goals", headers=headers)).json() == defaults
+    invalid = await client.put("/api/v1/goals", headers=headers, json={**new_targets, "daily_step_target": 0})
+    assert invalid.status_code == 422
+    saved = await client.put("/api/v1/goals", headers=headers, json=new_targets)
+    assert saved.status_code == 200
+    login = await client.post("/api/v1/auth/login", json=credentials)
+    second_session = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert (await client.get("/api/v1/goals", headers=second_session)).json() == new_targets
+    assert (await client.get("/api/v1/dashboard", headers=second_session)).json()["goals"] == new_targets
+    other = await client.post("/api/v1/auth/register", json={
+        "full_name": "Other Member", "birth_date": "2000-01-01", **credentials, "email": "other-goals@example.com",
+    })
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    assert (await client.get("/api/v1/goals", headers=other_headers)).json() == defaults

@@ -1,0 +1,21 @@
+<section class="achievements" aria-labelledby="achievements-title">
+  <div>
+    <h3 id="achievements-title">{{ 'Achievements' | t }}</h3>
+    <p class="muted">{{ 'Milestones from the last 7 days' | t }}</p>
+  </div>
+  @if (dashboardLoading()) {
+    <p role="status">{{ 'Updating...' | t }}</p>
+  } @else if (!dashboardError()) {
+    <div class="achievement-list">
+      @for (badge of achievements(); track badge.title) {
+        <article class="achievement" [class.earned]="badge.value >= badge.target">
+          <span class="achievement-icon"><app-icon [name]="badge.icon" /></span>
+          <span class="achievement-status">{{ (badge.value >= badge.target ? 'Earned' : 'In progress') | t }}</span>
+          <h4>{{ badge.title | t }}</h4>
+          <progress [max]="badge.target" [value]="badge.value" [attr.aria-label]="badge.title | t"></progress>
+          <p>{{ badge.value | number:'1.0-1' }} / {{ badge.target | number }} {{ badge.unit | t }}</p>
+        </article>
+      }
+    </div>
+  }
+</section>

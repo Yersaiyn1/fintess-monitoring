@@ -12,6 +12,7 @@ build/
 .angular/
 .pytest_cache/
 output/pdf/*.pdf
+output/docx/*.docx
 backend/private/
 *.log
 *.db

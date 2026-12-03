@@ -55,6 +55,19 @@ describe('DashboardDataService', () => {
     expect(service.stepsRemaining()).toBe(2518);
   });
 
+  it('uses the step target returned by the member account', async () => {
+    const done = service.load();
+    http.expectOne('/api/v1/dashboard').flush({
+      user_id: 1,
+      week: week(6000),
+      goals: { daily_step_target: 7500, weekly_workout_target: 3, weekly_minute_target: 120 },
+    });
+    http.expectOne((request) => request.url === '/api/v1/workouts')
+      .flush({ items: [], total: 0, limit: 4, offset: 0 });
+    await done;
+    expect(service.stepsRemaining()).toBe(1500);
+  });
+
   it('builds stat cards for the dashboard and the activity page', async () => {
     const done = service.load();
     answer(week(6000, 3000));
