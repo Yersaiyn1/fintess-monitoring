@@ -104,7 +104,41 @@ export interface TrainerMemberPlan {
   trainer_name: string;
   title: string;
   description: string;
+  frequency_per_week: number;
+  schedule_days: PlanWeekday[];
+  completed_sessions: string[];
+  exercises: TrainerPlanExercise[];
   target_date: string | null;
+  status: 'active' | 'completed';
+  created_at: string;
+  completed_at: string | null;
+}
+
+export type PlanWeekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type TrainerTaskCategory = 'workout' | 'nutrition' | 'recovery' | 'measurement' | 'general';
+
+export interface TrainerMemberPlanCompletion {
+  plan_id: number;
+  completed_on: string;
+}
+
+export interface TrainerPlanExercise {
+  name: string;
+  sets: number;
+  reps: string;
+  rest_seconds: number;
+}
+
+export interface TrainerMemberTask {
+  task_id: number;
+  user_id: number;
+  trainer_id: number;
+  trainer_name: string;
+  title: string;
+  description: string;
+  due_date: string | null;
+  priority: 'low' | 'normal' | 'high';
+  category: TrainerTaskCategory;
   status: 'active' | 'completed';
   created_at: string;
   completed_at: string | null;
@@ -153,8 +187,12 @@ export class ConnectionsApiService {
     return firstValueFrom(this.http.get<TrainerMemberPlan[]>(`${this.base}/trainer/members/${userId}/plans`));
   }
 
-  createTrainerMemberPlan(userId: number, payload: { title: string; description: string; target_date: string | null }): Promise<TrainerMemberPlan> {
+  createTrainerMemberPlan(userId: number, payload: { title: string; description: string; target_date: string | null; frequency_per_week: number; schedule_days: PlanWeekday[]; exercises: TrainerPlanExercise[] }): Promise<TrainerMemberPlan> {
     return firstValueFrom(this.http.post<TrainerMemberPlan>(`${this.base}/trainer/members/${userId}/plans`, payload));
+  }
+
+  completeTrainerMemberPlanSession(userId: number, planId: number): Promise<TrainerMemberPlanCompletion> {
+    return firstValueFrom(this.http.post<TrainerMemberPlanCompletion>(`${this.base}/trainer/members/${userId}/plans/${planId}/sessions/complete`, {}));
   }
 
   deleteTrainerMemberPlan(userId: number, planId: number): Promise<ConnectionActionResponse> {
@@ -167,6 +205,30 @@ export class ConnectionsApiService {
 
   completeMyTrainerPlan(planId: number): Promise<TrainerMemberPlan> {
     return firstValueFrom(this.http.post<TrainerMemberPlan>(`${this.base}/connections/plans/${planId}/complete`, {}));
+  }
+
+  getTrainerMemberTasks(userId: number): Promise<TrainerMemberTask[]> {
+    return firstValueFrom(this.http.get<TrainerMemberTask[]>(`${this.base}/trainer/members/${userId}/tasks`));
+  }
+
+  createTrainerMemberTask(userId: number, payload: { title: string; description: string; due_date: string | null; priority: TrainerMemberTask['priority']; category: TrainerTaskCategory }): Promise<TrainerMemberTask> {
+    return firstValueFrom(this.http.post<TrainerMemberTask>(`${this.base}/trainer/members/${userId}/tasks`, payload));
+  }
+
+  deleteTrainerMemberTask(userId: number, taskId: number): Promise<ConnectionActionResponse> {
+    return firstValueFrom(this.http.delete<ConnectionActionResponse>(`${this.base}/trainer/members/${userId}/tasks/${taskId}`));
+  }
+
+  getMyTrainerTasks(): Promise<TrainerMemberTask[]> {
+    return firstValueFrom(this.http.get<TrainerMemberTask[]>(`${this.base}/connections/tasks`));
+  }
+
+  completeMyTrainerTask(taskId: number): Promise<TrainerMemberTask> {
+    return firstValueFrom(this.http.post<TrainerMemberTask>(`${this.base}/connections/tasks/${taskId}/complete`, {}));
+  }
+
+  completeMyTrainerPlanSession(planId: number): Promise<TrainerMemberPlanCompletion> {
+    return firstValueFrom(this.http.post<TrainerMemberPlanCompletion>(`${this.base}/connections/plans/${planId}/sessions/complete`, {}));
   }
 
   getMyTrainerComments(): Promise<TrainerMemberComment[]> {

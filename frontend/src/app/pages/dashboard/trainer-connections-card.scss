@@ -1,4 +1,4 @@
-:host { display: block; grid-area: connections; }
+:host { display: block; }
 .connection-card { padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); }
 .heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .eyebrow { margin: 0 0 6px; color: var(--ink-muted); font-size: 10px; font-weight: 700; letter-spacing: .13em; }

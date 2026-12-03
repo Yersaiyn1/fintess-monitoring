@@ -91,8 +91,25 @@
             <div class="feedback-heading"><div><h3 id="training-plans-title">{{ 'Training plan' | t }}</h3><p class="muted">{{ 'Assign focused tasks or a weekly plan to this member.' | t }}</p></div></div>
             <form class="plan-form" (submit)="$event.preventDefault(); createPlan()">
               <label><span>{{ 'Plan title' | t }}</span><input required maxlength="120" [value]="planTitle()" (input)="planTitle.set($any($event.target).value)" [placeholder]="'For example: Week 1 strength routine' | t" /></label>
-              <label><span>{{ 'Instructions' | t }}</span><textarea rows="3" maxlength="2000" [value]="planDescription()" (input)="planDescription.set($any($event.target).value)" [placeholder]="'Add exercises, sets, repetitions, or other guidance.' | t"></textarea></label>
-              <div class="plan-form-footer"><label><span>{{ 'Target date' | t }}</span><input type="date" [value]="planTargetDate()" (input)="planTargetDate.set($any($event.target).value)" /></label><button class="send-feedback" type="submit" [disabled]="savingPlan() || !planTitle().trim()">{{ savingPlan() ? ('Saving…' | t) : ('Assign plan' | t) }}</button></div>
+              <div class="plan-schedule-heading"><strong>{{ 'Choose workout days' | t }}</strong><span class="schedule-count">{{ planFrequency() }} {{ 'sessions per week' | t }}</span></div>
+              <div class="weekday-picker" role="group" [attr.aria-label]="'Choose workout days' | t">
+                @for (day of weekdays; track day.key) { <button type="button" [class.selected]="planScheduleDays().includes(day.key)" [attr.aria-pressed]="planScheduleDays().includes(day.key)" (click)="togglePlanDay(day.key)">{{ day.label | t }}</button> }
+              </div>
+              <div class="exercise-editor">
+                @for (exercise of planExercises(); track $index; let i = $index) {
+                  <div class="exercise-row">
+                    <label class="exercise-name"><span>{{ 'Exercise' | t }} {{ i + 1 }}</span><input maxlength="120" [value]="exercise.name" (input)="updatePlanExercise(i, 'name', $any($event.target).value)" [placeholder]="'e.g. Squats' | t" /></label>
+                    <label><span>{{ 'Sets' | t }}</span><input type="number" min="1" max="20" [value]="exercise.sets" (input)="updatePlanExercise(i, 'sets', $any($event.target).value)" /></label>
+                    <label><span>{{ 'Reps / time' | t }}</span><input maxlength="30" [value]="exercise.reps" (input)="updatePlanExercise(i, 'reps', $any($event.target).value)" placeholder="8-12" /></label>
+                    <label><span>{{ 'Rest (sec)' | t }}</span><input type="number" min="0" max="900" [value]="exercise.rest_seconds" (input)="updatePlanExercise(i, 'rest_seconds', $any($event.target).value)" /></label>
+                    <button class="remove-exercise" type="button" [disabled]="planExercises().length === 1" [attr.aria-label]="'Remove exercise' | t" (click)="removePlanExercise(i)">×</button>
+                  </div>
+                }
+                <button class="add-exercise" type="button" [disabled]="planExercises().length >= 20" (click)="addPlanExercise()">+ {{ 'Add exercise' | t }}</button>
+                <small class="exercise-help">{{ 'Exercises are optional. Add one or more to create a detailed routine.' | t }}</small>
+              </div>
+              <label><span>{{ 'Additional instructions' | t }}</span><textarea rows="3" maxlength="2000" [value]="planDescription()" (input)="planDescription.set($any($event.target).value)" [placeholder]="'Add recovery, technique, or other guidance.' | t"></textarea></label>
+              <div class="plan-form-footer"><label><span>{{ 'Target date' | t }}</span><input type="date" [value]="planTargetDate()" (input)="planTargetDate.set($any($event.target).value)" /></label><button class="send-feedback" type="submit" [disabled]="savingPlan() || !canAssignPlan()">{{ savingPlan() ? ('Saving…' | t) : ('Assign plan' | t) }}</button></div>
             </form>
             <h4>{{ 'Assigned plans' | t }}</h4>
             @if (loadingPlans()) { <p class="muted" role="status">{{ 'Loading plans…' | t }}</p> }
@@ -102,6 +119,9 @@
                   <article class="plan-entry" [class.completed]="plan.status === 'completed'">
                     <div class="plan-entry-main"><div class="plan-entry-title"><strong>{{ plan.title }}</strong><span class="plan-status">{{ (plan.status === 'active' ? 'In progress' : 'Completed') | t }}</span></div>
                       @if (plan.description) { <p>{{ plan.description }}</p> }
+                      <small>{{ plan.frequency_per_week }} {{ 'sessions per week' | t }}</small>
+                      <div class="weekday-display">@for (day of weekdays; track day.key) { @if (plan.schedule_days.includes(day.key)) { <span>{{ day.label | t }}</span> } }</div>
+                      @if (plan.exercises.length) { <ul class="plan-exercises">@for (exercise of plan.exercises; track $index) { <li><strong>{{ exercise.name }}</strong> - {{ exercise.sets }} × {{ exercise.reps }} - {{ exercise.rest_seconds }} {{ 'sec rest' | t }}</li> }</ul> }
                       @if (plan.target_date) { <small>{{ 'Target date' | t }}: {{ plan.target_date | date:'mediumDate' }}</small> }
                     </div>
                     <button class="plan-delete" type="button" [disabled]="planBusy() === plan.plan_id" (click)="deletePlan(plan)">{{ 'Remove' | t }}</button>
@@ -109,6 +129,35 @@
                 }
               </div>
             } @else { <p class="no-data">{{ 'No plans assigned yet.' | t }}</p> }
+          </section>
+
+          <section class="plans-card" aria-labelledby="member-tasks-title">
+            <div class="feedback-heading"><div><h3 id="member-tasks-title">{{ 'Tasks for this member' | t }}</h3><p class="muted">{{ 'Assign a clear action with a deadline and priority.' | t }}</p></div></div>
+            <form class="plan-form" (submit)="$event.preventDefault(); createTask()">
+              <label><span>{{ 'Task title' | t }}</span><input required maxlength="120" [value]="taskTitle()" (input)="taskTitle.set($any($event.target).value)" [placeholder]="'For example: Complete a 20-minute walk' | t" /></label>
+              <label><span>{{ 'Task details' | t }}</span><textarea rows="2" maxlength="2000" [value]="taskDescription()" (input)="taskDescription.set($any($event.target).value)" [placeholder]="'Add a short instruction or success criteria.' | t"></textarea></label>
+              <div class="task-form-footer">
+                <label><span>{{ 'Assigned for' | t }}</span><input type="date" required [value]="taskDueDate()" (input)="taskDueDate.set($any($event.target).value)" /></label>
+                <label><span>{{ 'Priority' | t }}</span><select [value]="taskPriority()" (change)="taskPriority.set($any($event.target).value)"><option value="low">{{ 'Low' | t }}</option><option value="normal">{{ 'Normal' | t }}</option><option value="high">{{ 'High' | t }}</option></select></label>
+                <label><span>{{ 'Category' | t }}</span><select [value]="taskCategory()" (change)="taskCategory.set($any($event.target).value)"><option value="workout">{{ 'Workout' | t }}</option><option value="nutrition">{{ 'Nutrition' | t }}</option><option value="recovery">{{ 'Recovery' | t }}</option><option value="measurement">{{ 'Measurement' | t }}</option><option value="general">{{ 'General' | t }}</option></select></label>
+                <button class="send-feedback" type="submit" [disabled]="savingTask() || !taskTitle().trim()">{{ savingTask() ? ('Saving…' | t) : ('Assign task' | t) }}</button>
+              </div>
+            </form>
+            <h4>{{ 'Assigned tasks' | t }}</h4>
+            @if (loadingTasks()) { <p class="muted" role="status">{{ 'Loading tasks…' | t }}</p> }
+            @else if (tasks().length) {
+              <div class="plan-list">
+                @for (task of tasks(); track task.task_id) {
+                  <article class="plan-entry" [class.completed]="task.status === 'completed'">
+                    <div class="plan-entry-main"><div class="plan-entry-title"><span class="task-category-icon" aria-hidden="true">{{ taskIcon(task.category) }}</span><strong>{{ task.title }}</strong><span class="plan-status">{{ (task.status === 'active' ? 'In progress' : 'Completed') | t }}</span><span class="task-priority" [class.high]="task.priority === 'high'">{{ task.priority | titlecase | t }}</span></div>
+                      @if (task.description) { <p>{{ task.description }}</p> }
+                      <small>{{ task.category | titlecase | t }} · {{ task.priority | titlecase | t }} · {{ 'Assigned for' | t }}: {{ task.due_date | date:'mediumDate' }}</small>
+                    </div>
+                    <button class="plan-delete" type="button" [disabled]="taskBusy() === task.task_id" (click)="deleteTask(task)">{{ 'Remove' | t }}</button>
+                  </article>
+                }
+              </div>
+            } @else { <p class="no-data">{{ 'No tasks assigned yet.' | t }}</p> }
           </section>
 
           <section class="feedback-card" aria-labelledby="feedback-title">

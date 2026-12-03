@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeHttpError } from '../../core/http/error-message';
@@ -11,12 +11,18 @@ import {
   TrainerMemberProgress,
   TrainerMemberComment,
   TrainerMemberPlan,
+  TrainerMemberTask,
+  PlanWeekday,
+  TrainerTaskCategory,
+  TrainerPlanExercise,
 } from '../../core/services/api/connections-api.service';
 import { BarChart, ChartBar } from '../../shared/bar-chart/bar-chart';
 
+interface PlanExerciseDraft extends TrainerPlanExercise {}
+
 @Component({
   selector: 'app-trainer-members',
-  imports: [DatePipe, DecimalPipe, RouterLink, TranslatePipe, BarChart],
+  imports: [DatePipe, DecimalPipe, TitleCasePipe, RouterLink, TranslatePipe, BarChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trainer-members.html',
   styleUrl: './trainer-members.scss',
@@ -30,16 +36,32 @@ export class TrainerMembers {
   protected readonly progress = signal<TrainerMemberProgress | null>(null);
   protected readonly comments = signal<TrainerMemberComment[]>([]);
   protected readonly plans = signal<TrainerMemberPlan[]>([]);
+  protected readonly tasks = signal<TrainerMemberTask[]>([]);
   protected readonly commentDraft = signal('');
   protected readonly planTitle = signal('');
   protected readonly planDescription = signal('');
   protected readonly planTargetDate = signal('');
+  protected readonly planFrequency = signal(3);
+  protected readonly planScheduleDays = signal<PlanWeekday[]>(['mon', 'wed', 'fri']);
+  protected readonly planExercises = signal<PlanExerciseDraft[]>([{ name: '', sets: 3, reps: '8-12', rest_seconds: 60 }]);
+  protected readonly taskTitle = signal('');
+  protected readonly taskDescription = signal('');
+  protected readonly taskDueDate = signal(this.todayIso());
+  protected readonly taskPriority = signal<TrainerMemberTask['priority']>('normal');
+  protected readonly taskCategory = signal<TrainerTaskCategory>('general');
+  protected readonly weekdays: { key: PlanWeekday; label: string }[] = [
+    { key: 'mon', label: 'Mon' }, { key: 'tue', label: 'Tue' }, { key: 'wed', label: 'Wed' },
+    { key: 'thu', label: 'Thu' }, { key: 'fri', label: 'Fri' }, { key: 'sat', label: 'Sat' }, { key: 'sun', label: 'Sun' },
+  ];
   protected readonly memberSearch = signal('');
   protected readonly loadingComments = signal(false);
   protected readonly savingComment = signal(false);
   protected readonly loadingPlans = signal(false);
+  protected readonly loadingTasks = signal(false);
+  protected readonly savingTask = signal(false);
   protected readonly savingPlan = signal(false);
   protected readonly planBusy = signal<number | null>(null);
+  protected readonly taskBusy = signal<number | null>(null);
   protected readonly days = signal<7 | 30>(30);
   protected readonly metric = signal<'steps' | 'calories'>('steps');
   protected readonly loadingMembers = signal(true);
@@ -51,6 +73,7 @@ export class TrainerMembers {
   protected readonly selectedMember = computed<ActiveMemberConnection | null>(() =>
     this.connections()?.active_members.find((member) => member.user_id === this.selectedId()) ?? null,
   );
+  protected readonly canAssignPlan = computed(() => this.planTitle().trim().length > 0);
   protected readonly visibleMembers = computed(() => {
     const query = this.memberSearch().trim().toLocaleLowerCase();
     return (this.connections()?.active_members ?? []).filter((member) =>
@@ -83,8 +106,8 @@ export class TrainerMembers {
         this.selectedId.set(data.active_members[0]?.user_id ?? null);
       }
       const id = this.selectedId();
-      if (id !== null) await Promise.all([this.loadProgress(id), this.loadComments(id), this.loadPlans(id)]);
-      else { this.progress.set(null); this.comments.set([]); this.plans.set([]); }
+      if (id !== null) await Promise.all([this.loadProgress(id), this.loadComments(id), this.loadPlans(id), this.loadTasks(id)]);
+      else { this.progress.set(null); this.comments.set([]); this.plans.set([]); this.tasks.set([]); }
     } catch (e) {
       this.error.set(describeHttpError(e, 'Could not load connected members.'));
     } finally { this.loadingMembers.set(false); }
@@ -96,11 +119,20 @@ export class TrainerMembers {
     this.progress.set(null);
     this.comments.set([]);
     this.plans.set([]);
+    this.tasks.set([]);
     this.commentDraft.set('');
     this.planTitle.set('');
     this.planDescription.set('');
     this.planTargetDate.set('');
-    await Promise.all([this.loadProgress(member.user_id), this.loadComments(member.user_id), this.loadPlans(member.user_id)]);
+    this.planFrequency.set(3);
+    this.planScheduleDays.set(['mon', 'wed', 'fri']);
+    this.planExercises.set([{ name: '', sets: 3, reps: '8-12', rest_seconds: 60 }]);
+    this.taskTitle.set('');
+    this.taskDescription.set('');
+    this.taskDueDate.set(this.todayIso());
+    this.taskPriority.set('normal');
+    this.taskCategory.set('general');
+    await Promise.all([this.loadProgress(member.user_id), this.loadComments(member.user_id), this.loadPlans(member.user_id), this.loadTasks(member.user_id)]);
   }
 
   protected async selectDays(days: 7 | 30): Promise<void> {
@@ -180,16 +212,102 @@ export class TrainerMembers {
         title,
         description: this.planDescription().trim(),
         target_date: this.planTargetDate() || null,
+        frequency_per_week: this.planFrequency(),
+        schedule_days: this.planScheduleDays(),
+        exercises: this.planExercises().filter((exercise) => exercise.name.trim()).map((exercise) => ({ ...exercise, name: exercise.name.trim() })),
       });
       if (this.selectedId() === userId) {
         this.plans.update((items) => [plan, ...items]);
         this.planTitle.set('');
         this.planDescription.set('');
         this.planTargetDate.set('');
+        this.planFrequency.set(3);
+        this.planScheduleDays.set(['mon', 'wed', 'fri']);
+        this.planExercises.set([{ name: '', sets: 3, reps: '8-12', rest_seconds: 60 }]);
         this.notice.set('Training plan assigned to the member.');
       }
     } catch (e) { this.error.set(describeHttpError(e, 'Could not create this training plan.')); }
     finally { this.savingPlan.set(false); }
+  }
+
+  protected togglePlanDay(day: PlanWeekday): void {
+    const current = this.planScheduleDays();
+    const next = current.includes(day) ? current.filter((item) => item !== day) : [...current, day];
+    if (!next.length) return;
+    this.planScheduleDays.set(this.weekdays.map((option) => option.key).filter((item) => next.includes(item)));
+    this.planFrequency.set(next.length);
+  }
+
+  protected taskIcon(category: TrainerTaskCategory): string {
+    return ({ workout: '🏋️', nutrition: '🥗', recovery: '🧘', measurement: '📏', general: '✨' })[category];
+  }
+
+  private todayIso(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  protected async loadTasks(userId: number): Promise<void> {
+    this.loadingTasks.set(true);
+    try {
+      const tasks = await this.api.getTrainerMemberTasks(userId);
+      if (this.selectedId() === userId) this.tasks.set(tasks);
+    } catch (e) {
+      if (this.selectedId() === userId) this.error.set(describeHttpError(e, 'Could not load tasks for this member.'));
+    } finally { this.loadingTasks.set(false); }
+  }
+
+  protected async createTask(): Promise<void> {
+    const userId = this.selectedId();
+    const title = this.taskTitle().trim();
+    if (userId === null || !title || this.savingTask()) return;
+    this.savingTask.set(true);
+    this.error.set('');
+    try {
+      const task = await this.api.createTrainerMemberTask(userId, {
+        title, description: this.taskDescription().trim(), due_date: this.taskDueDate() || null,
+        priority: this.taskPriority(),
+        category: this.taskCategory(),
+      });
+      if (this.selectedId() === userId) {
+        this.tasks.update((items) => [task, ...items]);
+        this.taskTitle.set('');
+        this.taskDescription.set('');
+        this.taskDueDate.set(this.todayIso());
+        this.taskPriority.set('normal');
+        this.taskCategory.set('general');
+        this.notice.set('Task assigned to the member.');
+      }
+    } catch (e) { this.error.set(describeHttpError(e, 'Could not assign this task.')); }
+    finally { this.savingTask.set(false); }
+  }
+
+  protected async deleteTask(task: TrainerMemberTask): Promise<void> {
+    this.taskBusy.set(task.task_id);
+    this.error.set('');
+    try {
+      await this.api.deleteTrainerMemberTask(task.user_id, task.task_id);
+      this.tasks.update((items) => items.filter((item) => item.task_id !== task.task_id));
+      this.notice.set('Task deleted.');
+    } catch (e) { this.error.set(describeHttpError(e, 'Could not delete this task.')); }
+    finally { this.taskBusy.set(null); }
+  }
+
+  protected updatePlanExercise(index: number, field: keyof PlanExerciseDraft, value: string): void {
+    this.planExercises.update((items) => items.map((exercise, itemIndex) => {
+      if (itemIndex !== index) return exercise;
+      if (field === 'name' || field === 'reps') return { ...exercise, [field]: value };
+      return { ...exercise, [field]: Number(value) };
+    }));
+  }
+
+  protected addPlanExercise(): void {
+    if (this.planExercises().length >= 20) return;
+    this.planExercises.update((items) => [...items, { name: '', sets: 3, reps: '8-12', rest_seconds: 60 }]);
+  }
+
+  protected removePlanExercise(index: number): void {
+    this.planExercises.update((items) => items.length <= 1 ? [{ name: '', sets: 3, reps: '8-12', rest_seconds: 60 }] : items.filter((_, itemIndex) => itemIndex !== index));
   }
 
   protected async deletePlan(plan: TrainerMemberPlan): Promise<void> {

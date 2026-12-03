@@ -23,6 +23,7 @@ export class Sidebar {
     { label: 'Activity', path: '/activity', icon: 'activity' },
     { label: 'History', path: '/history', icon: 'history' },
     { label: 'Goals', path: '/goals', icon: 'goals' },
+    { label: 'My trainer', path: '/trainer-info', icon: 'members' },
     { label: 'Settings', path: '/settings', icon: 'settings' },
   ];
 }

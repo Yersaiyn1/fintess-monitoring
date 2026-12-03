@@ -10,16 +10,12 @@
   grid-template-columns: minmax(280px, 340px) 1fr;
   grid-template-areas:
     'hero  stats'
-    'connections connections'
-    'feedback feedback'
-    'plans plans'
     'import import'
     'weekly weekly'
     'recent recent';
 }
 .hero      { grid-area: hero; }
 .stats     { grid-area: stats; }
-.connections { grid-area: connections; }
 .hc-import { grid-area: import; }
 .weekly    { grid-area: weekly; }
 .recent    { grid-area: recent; }
@@ -70,7 +66,7 @@ li {
 
 
 @media (max-width: 1100px) {
-  .grid { grid-template-columns: 1fr; grid-template-areas: 'hero' 'stats' 'connections' 'feedback' 'plans' 'import' 'weekly' 'recent'; }
+  .grid { grid-template-columns: 1fr; grid-template-areas: 'hero' 'stats' 'import' 'weekly' 'recent'; }
   .hero { grid-auto-flow: column; justify-content: space-around; align-items: center; padding: 24px; }
 }
 @media (max-width: 720px) {

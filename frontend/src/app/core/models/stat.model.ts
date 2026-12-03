@@ -1,6 +1,6 @@
 export type IconName =
   | 'dashboard' | 'activity' | 'history' | 'goals' | 'settings'
-  | 'flame' | 'route' | 'clock' | 'bolt' | 'menu' | 'close' | 'bell'
+  | 'flame' | 'route' | 'clock' | 'bolt' | 'menu' | 'close' | 'bell' | 'tasks'
   | 'arrow-up' | 'arrow-down' | 'footsteps' | 'members' | 'profile';
 
 export type Tone = 'cobalt' | 'mint' | 'amber' | 'coral';

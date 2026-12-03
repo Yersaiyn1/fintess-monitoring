@@ -94,6 +94,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/goals/goals').then((m) => m.Goals),
       },
       {
+        path: 'trainer-info',
+        title: 'My trainer',
+        loadComponent: () => import('./pages/trainer-info/trainer-info').then((m) => m.TrainerInfoPage),
+      },
+      { path: 'tasks', pathMatch: 'full', redirectTo: 'trainer-info' },
+      {
         path: 'settings',
         title: 'Settings',
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),

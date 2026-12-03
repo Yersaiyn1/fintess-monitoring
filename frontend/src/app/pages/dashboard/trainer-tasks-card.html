@@ -1,0 +1,39 @@
+<section class="tasks-card" aria-labelledby="trainer-tasks-title">
+  <div class="head"><div><p class="eyebrow">{{ 'COACHING' | t }}</p><h2 id="trainer-tasks-title">{{ 'Tasks from your trainer' | t }}</h2><p class="muted">{{ 'Small actions that keep your training on track.' | t }}</p></div><span class="count">{{ activeTasks().length }} {{ 'active' | t }}</span></div>
+  <div class="today-summary"><span class="today-icon" aria-hidden="true">☀</span><div><strong>{{ todayCount() }} {{ 'tasks for today' | t }}</strong><small>{{ 'Complete each task to keep your streak going.' | t }}</small></div></div>
+  @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
+  @if (loading()) { <p class="muted" role="status">{{ 'Loading tasks…' | t }}</p> }
+  @else {
+    @if (todayWorkouts().length) {
+      <section class="today-workouts" aria-label="{{ 'Workouts planned for today' | t }}">
+        <h3>{{ 'Workouts planned for today' | t }}</h3>
+        @for (plan of todayWorkouts(); track plan.plan_id) {
+          <article class="workout-task" [class.completed]="hasCompletedToday(plan)">
+            <div class="workout-icon" aria-hidden="true">🏋️</div>
+            <div class="workout-info"><div class="title-row"><h4>{{ plan.title }}</h4><span class="status">{{ hasCompletedToday(plan) ? ('Completed' | t) : ('Scheduled today' | t) }}</span></div>
+              <p class="byline">{{ 'From' | t }} {{ plan.trainer_name }} · {{ plan.frequency_per_week }} {{ 'sessions per week' | t }}</p>
+              @if (plan.exercises.length) { <ul class="workout-exercises">@for (exercise of plan.exercises; track $index) { <li><strong>{{ exercise.name }}</strong> · {{ exercise.sets }} × {{ exercise.reps }}</li> }</ul> }
+            </div>
+            @if (!hasCompletedToday(plan)) { <button class="complete-task" type="button" [disabled]="busy() === -plan.plan_id" (click)="completeWorkout(plan)"><span aria-hidden="true">✓</span>{{ busy() === -plan.plan_id ? ('Saving…' | t) : ('Mark workout complete' | t) }}</button> }
+            @else { <span class="completed-stamp">✓ {{ 'Workout logged today' | t }}</span> }
+          </article>
+        }
+      </section>
+    }
+    @if (tasks().length) {
+    <div class="task-list">
+      @for (task of tasks(); track task.task_id) {
+        <article [class.completed]="task.status === 'completed'" [class.overdue]="isOverdue(task)">
+          <div class="task-info"><div class="title-row"><span class="category-icon" aria-hidden="true">{{ taskIcon(task.category) }}</span><h3>{{ task.title }}</h3><span class="priority" [class.high]="task.priority === 'high'">{{ task.priority | titlecase | t }}</span><span class="status">{{ (task.status === 'active' ? 'In progress' : 'Completed') | t }}</span></div>
+            <p class="byline">{{ 'From' | t }} {{ task.trainer_name }}@if (task.due_date) { <span> · @if (isDueToday(task)) { {{ 'Today' | t }} } @else if (isOverdue(task)) { {{ 'Overdue' | t }} · {{ task.due_date | date:'mediumDate' }} } @else { {{ task.due_date | date:'mediumDate' }} }</span> }</p>
+            @if (task.description) { <p class="description">{{ task.description }}</p> }
+          </div>
+          @if (task.status === 'active') { <button class="complete-task" type="button" [disabled]="busy() === task.task_id" (click)="complete(task)"><span aria-hidden="true">✓</span>{{ busy() === task.task_id ? ('Saving…' | t) : ('Mark complete' | t) }}</button> }
+          @else { <span class="completed-stamp">✓ {{ 'Completed' | t }}</span> }
+        </article>
+      }
+    </div>
+    @if (completedCount()) { <p class="completed-note">{{ completedCount() }} {{ 'tasks completed' | t }}</p> }
+    } @else if (!todayWorkouts().length) { <p class="empty muted">{{ 'Your trainer has not assigned any tasks yet.' | t }}</p> }
+  }
+</section>
