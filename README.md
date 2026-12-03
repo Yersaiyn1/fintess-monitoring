@@ -10,7 +10,7 @@
 | 24B031904 | Pending confirmation | Pending member confirmation |
 | 24B032066 | [Yersaiyn1](https://github.com/Yersaiyn1) | [Database-backed device readings](https://github.com/Yersaiyn1/fintess-monitoring/commit/7b10cbe) and [goal saving](https://github.com/Yersaiyn1/fintess-monitoring/commit/389ffaf) |
 | 24B032044 | [tzhantemir](https://github.com/tzhantemir) | [Patient notifications and doctor access reminders](https://github.com/Yersaiyn1/fintess-monitoring/commit/b015e0c) |
-| 24B030288 | Pending confirmation | Pending member confirmation |
+| 24B030288 |UnEnjoyerr| QA Engineer |
 | 24B032065 | [akhmet-tolegen07](https://github.com/akhmet-tolegen07) | [Doctor application and admin workflows](https://github.com/Yersaiyn1/fintess-monitoring/commit/7bcec1a) and [settings, profile, and goals](https://github.com/Yersaiyn1/fintess-monitoring/commit/526ff11) |
 
 Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can view a member's progress and readings while a connection is active, leave feedback, and assign training plans.
