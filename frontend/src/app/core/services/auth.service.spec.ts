@@ -39,7 +39,7 @@ describe('AuthService', () => {
     });
     req.flush(apiResponse());
 
-    expect(await result).toEqual({ ok: true });
+    expect(await result).toEqual({ ok: true, role: 'member' });
     expect(auth.isLoggedIn()).toBe(true);
     expect(auth.user()?.id).toBe(7);
     expect(auth.initials()).toBe('AT');

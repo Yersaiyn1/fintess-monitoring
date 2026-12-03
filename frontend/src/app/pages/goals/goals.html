@@ -50,14 +50,26 @@
     </div>
   </section>
 
+  <app-achievements />
+
   <details class="editor">
     <summary><span><strong>{{ 'Adjust your targets' | t }}</strong><small>{{ 'Personalize daily and weekly goals' | t }}</small></span><span class="edit-mark" aria-hidden="true">+</span></summary>
     <div class="edit-body">
-      @for (goal of goals(); track goal.id) {
-        <label class="edit-row"><span><strong>{{ goal.label | t }}</strong><small>{{ goal.unit | t }} - {{ (goal.id === 'steps' ? 'per day' : 'per week') | t }}</small></span><input type="number" min="1" [(ngModel)]="goal.target" [name]="goal.id" [attr.aria-label]="(goal.label + ' target') | t" /></label>
+      @for (goal of draft(); track goal.id) {
+        <label class="edit-row"><span><strong>{{ goal.label | t }}</strong><small>{{ goal.unit | t }} - {{ (goal.id === 'steps' ? 'per day' : 'per week') | t }}</small></span><input type="number" min="1" max="2147483647" step="1" [(ngModel)]="goal.target" [disabled]="saving()" [name]="goal.id" [attr.aria-label]="(goal.label + ' target') | t" /></label>
       }
-      <button class="action" type="button" (click)="save()">{{ 'Save targets' | t }}</button>
-      @if (saved) { <p class="status" role="status">{{ 'Goals saved on this device.' | t }}</p> }
+      @if (targetsLoading()) {
+        <p role="status">{{ 'Updating...' | t }}</p>
+      } @else if (draft().length) {
+        <button class="action" type="button" [disabled]="saving()" (click)="save()">{{ (saving() ? 'Saving…' : 'Save targets') | t }}</button>
+        @if (legacyTargets) {
+          <button class="action" type="button" [disabled]="saving()" (click)="useLegacyTargets()">{{ 'Use previous targets from this device' | t }}</button>
+        }
+      } @else {
+        <button class="action" type="button" (click)="loadTargets()">{{ 'Retry' | t }}</button>
+      }
+      @if (saveError()) { <p class="notice" role="alert">{{ saveError() | t }}</p> }
+      @if (saved()) { <p class="status" role="status">{{ 'Targets saved to your account.' | t }}</p> }
     </div>
   </details>
 </section>

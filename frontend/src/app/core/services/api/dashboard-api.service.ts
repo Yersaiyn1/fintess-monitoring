@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../config/api.config';
-import { DashboardResponse } from './dashboard-response.model';
+import { DashboardResponse, GoalTargets } from './dashboard-response.model';
 
 /**
  * Typed HTTP client for the dashboard endpoint.
@@ -17,5 +17,13 @@ export class DashboardApiService {
   /** GET /api/v1/dashboard — activity of the logged-in user (taken from the token) */
   getDashboard(): Observable<DashboardResponse> {
     return this.http.get<DashboardResponse>(`${this.base}/dashboard`);
+  }
+
+  getGoals(): Observable<GoalTargets> {
+    return this.http.get<GoalTargets>(`${this.base}/goals`);
+  }
+
+  saveGoals(targets: GoalTargets): Observable<GoalTargets> {
+    return this.http.put<GoalTargets>(`${this.base}/goals`, targets);
   }
 }

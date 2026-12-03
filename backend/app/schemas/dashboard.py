@@ -16,9 +16,18 @@ class DailyActivity(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class GoalTargets(BaseModel):
+    daily_step_target: int = Field(ge=1, le=2_147_483_647, strict=True)
+    weekly_workout_target: int = Field(ge=1, le=2_147_483_647, strict=True)
+    weekly_minute_target: int = Field(ge=1, le=2_147_483_647, strict=True)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DashboardResponse(BaseModel):
     """Response model for GET /api/dashboard/{user_id}."""
     user_id: int = Field(..., description="ID of the user")
+    goals: GoalTargets
     week: List[DailyActivity] = Field(
         ..., description="List of 7 days, oldest first, today last"
     )

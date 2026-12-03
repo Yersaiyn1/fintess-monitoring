@@ -11,14 +11,7 @@ import { AuthService } from './auth.service';
 import { UserPreferencesService } from './user-preferences.service';
 
 const WEEKDAYS = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const DAILY_STEP_GOAL_KEY = 'pulse.dailyStepGoal';
-
-function savedStepGoal(): number {
-  try {
-    const value = Number(localStorage.getItem(DAILY_STEP_GOAL_KEY));
-    return Number.isFinite(value) && value > 0 ? value : 10_000;
-  } catch { return 10_000; }
-}
+const DEFAULT_STEP_GOAL = 10_000;
 
 /** 7 empty days ending today: shown until the real data arrives, so the page never has "no data" holes. */
 function emptyWeek(): DailyActivity[] {
@@ -41,14 +34,10 @@ export class DashboardDataService {
   private readonly auth = inject(AuthService);
   private readonly preferences = inject(UserPreferencesService);
   private loadedForUser: number | null = null;
+  private requestVersion = 0;
 
   /** Daily step goal (becomes user-editable in Phase 4). */
-  readonly dailyStepGoal = signal(savedStepGoal());
-
-  setDailyStepGoal(value: number): void {
-    this.dailyStepGoal.set(value);
-    try { localStorage.setItem(DAILY_STEP_GOAL_KEY, String(value)); } catch { /* storage unavailable */ }
-  }
+  readonly dailyStepGoal = signal(DEFAULT_STEP_GOAL);
 
   /** Last 7 days, oldest first; the last item is "today". */
   readonly week = signal<DailyActivity[]>(emptyWeek());
@@ -98,11 +87,13 @@ export class DashboardDataService {
 
   /** Loads the last 7 days and the latest workouts. Safe to call again (e.g. "Retry", or after a workout). */
   async load(): Promise<void> {
+    const version = ++this.requestVersion;
     const userId = this.auth.user()?.id ?? null;
     if (userId !== this.loadedForUser) {
       // A different user logged in: never show the previous user's numbers.
       this.week.set(emptyWeek());
       this.recentWorkouts.set([]);
+      this.dailyStepGoal.set(DEFAULT_STEP_GOAL);
       this.loadedForUser = userId;
     }
     this.loading.set(true);
@@ -112,8 +103,10 @@ export class DashboardDataService {
       firstValueFrom(this.api.getDashboard()),
       firstValueFrom(this.workoutsApi.list({ limit: 4 })),
     ]);
+    if (version !== this.requestVersion || userId !== (this.auth.user()?.id ?? null)) return;
     if (week.status === 'fulfilled') {
       if (week.value.week.length > 0) this.week.set(week.value.week);
+      this.dailyStepGoal.set(week.value.goals?.daily_step_target ?? DEFAULT_STEP_GOAL);
     } else {
       this.error.set(describeHttpError(week.reason, 'Could not load your activity. Please try again.'));
     }

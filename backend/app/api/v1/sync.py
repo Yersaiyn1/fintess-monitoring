@@ -7,15 +7,17 @@ Security & correctness guarantees:
 - Both INSERT and UPDATE run in a single DB transaction.
 """
 import logging
+import re
 import sqlite3
 import zipfile
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
@@ -49,6 +51,19 @@ class ReadingCreateRequest(BaseModel):
     steps: int | None = Field(default=None, ge=0)
     calories_kcal: float | None = Field(default=None, ge=0)
     blood_pressure: str | None = Field(default=None, max_length=20)
+
+    @field_validator("blood_pressure")
+    @classmethod
+    def validate_blood_pressure(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        match = re.fullmatch(r"\s*([0-9]{2,3})\s*/\s*([0-9]{2,3})\s*", value)
+        if match is None:
+            raise ValueError("Enter blood pressure as systolic/diastolic, for example 120/80.")
+        systolic, diastolic = map(int, match.groups())
+        if not (40 <= systolic <= 300 and 20 <= diastolic <= 200 and systolic > diastolic):
+            raise ValueError("Blood pressure is outside the supported input range.")
+        return f"{systolic}/{diastolic}"
 
 
 class ReadingResponse(BaseModel):
@@ -179,7 +194,8 @@ async def create_reading(
             Device.user_id == user.user_id,
         )
     )
-    if result.scalar_one_or_none() is None:
+    device = result.scalar_one_or_none()
+    if device is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found.")
 
     reading = HealthReading(
@@ -191,19 +207,15 @@ async def create_reading(
         blood_pressure=payload.blood_pressure,
     )
     db.add(reading)
+    device.last_sync_time = datetime.now(timezone.utc)
     try:
+        await db.flush()
+        reading_id = reading.reading_id
         await db.commit()
-    except Exception:
+    except IntegrityError:
         await db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "A reading at this time already exists.")
-    await db.refresh(reading)
-    await db.execute(
-        update(Device)
-        .where(Device.device_id == payload.device_id)
-        .values(last_sync_time=datetime.now(timezone.utc))
-    )
-    await db.commit()
-    return {"reading_id": reading.reading_id, "status": "saved"}
+    return {"reading_id": reading_id, "status": "saved"}
 
 
 @router.post("/batch", response_model=SyncBatchResponse, status_code=status.HTTP_200_OK)

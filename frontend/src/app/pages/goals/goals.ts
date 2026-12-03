@@ -3,22 +3,24 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { DashboardDataService } from '../../core/services/dashboard-data.service';
+import { DashboardApiService } from '../../core/services/api/dashboard-api.service';
+import { GoalTargets } from '../../core/services/api/dashboard-response.model';
 import { AnalyticsApiService } from '../../core/services/api/analytics-api.service';
 import { Analytics } from '../../core/models/workout.model';
+import { Achievements } from './achievements';
 import { ProgressRing } from '../../shared/progress-ring/progress-ring';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
-interface Goal { id: string; label: string; unit: string; target: number }
-const GOALS_KEY = 'pulse.goals';
+interface Goal { id: string; key: keyof GoalTargets; label: string; unit: string; target: number }
 const DEFAULT_GOALS: Goal[] = [
-  { id: 'steps', label: 'Daily steps', unit: 'steps', target: 10000 },
-  { id: 'workouts', label: 'Weekly workouts', unit: 'workouts', target: 4 },
-  { id: 'minutes', label: 'Weekly active minutes', unit: 'minutes', target: 150 },
+  { id: 'steps', key: 'daily_step_target', label: 'Daily steps', unit: 'steps', target: 10000 },
+  { id: 'workouts', key: 'weekly_workout_target', label: 'Weekly workouts', unit: 'workouts', target: 4 },
+  { id: 'minutes', key: 'weekly_minute_target', label: 'Weekly active minutes', unit: 'minutes', target: 150 },
 ];
 
 @Component({
   selector: 'app-goals',
-  imports: [DecimalPipe, FormsModule, ProgressRing, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, ProgressRing, TranslatePipe, Achievements],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './goals.html',
   styleUrl: './goals.scss',
@@ -26,7 +28,13 @@ const DEFAULT_GOALS: Goal[] = [
 export class Goals {
   private readonly dashboard = inject(DashboardDataService);
   private readonly analyticsApi = inject(AnalyticsApiService);
-  protected readonly goals = signal<Goal[]>(this.loadGoals());
+  private readonly goalsApi = inject(DashboardApiService);
+  protected readonly goals = signal<Goal[]>(DEFAULT_GOALS.map((goal) => ({ ...goal })));
+  protected readonly draft = signal<Goal[]>([]);
+  protected readonly targetsLoading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal('');
+  protected readonly legacyTargets = this.readLegacyTargets();
   protected readonly analytics = signal<Analytics | null>(null);
   protected readonly week = this.dashboard.week;
   protected readonly todaySteps = this.dashboard.today;
@@ -35,10 +43,10 @@ export class Goals {
   protected readonly weeklyWorkouts = computed(() => this.analytics()?.totals.workouts ?? 0);
   protected busy = signal(true);
   protected analyticsFailed = signal(false);
-  protected saved = false;
+  protected readonly saved = signal(false);
 
   constructor() {
-    this.dashboard.setDailyStepGoal(this.goals()[0].target);
+    void this.loadTargets();
     void this.dashboard.load();
     void this.loadAnalytics();
   }
@@ -62,10 +70,53 @@ export class Goals {
     return Math.max(Math.min((steps / target) * 100, 100), steps > 0 ? 5 : 0);
   }
 
-  protected save(): void {
-    try { localStorage.setItem(GOALS_KEY, JSON.stringify(this.goals())); } catch { /* storage unavailable */ }
-    this.dashboard.setDailyStepGoal(this.goals()[0].target);
-    this.saved = true;
+  protected async loadTargets(): Promise<void> {
+    this.targetsLoading.set(true);
+    this.saveError.set('');
+    try {
+      this.applyTargets(await firstValueFrom(this.goalsApi.getGoals()));
+    } catch {
+      this.saveError.set('Could not load your targets.');
+    } finally {
+      this.targetsLoading.set(false);
+    }
+  }
+
+  protected useLegacyTargets(): void {
+    if (this.legacyTargets) this.draft.set(this.legacyTargets.map((goal) => ({ ...goal })));
+    this.saved.set(false);
+  }
+
+  protected async save(): Promise<void> {
+    if (this.saving()) return;
+    const [steps, workouts, minutes] = this.draft();
+    if (![steps.target, workouts.target, minutes.target].every(isTarget)) {
+      this.saveError.set('Enter a positive whole number for each target.');
+      return;
+    }
+    this.saving.set(true);
+    this.saved.set(false);
+    this.saveError.set('');
+    try {
+      const updated = await firstValueFrom(this.goalsApi.saveGoals({
+        daily_step_target: steps.target,
+        weekly_workout_target: workouts.target,
+        weekly_minute_target: minutes.target,
+      }));
+      this.applyTargets(updated);
+      this.saved.set(true);
+      void this.dashboard.load();
+    } catch {
+      this.saveError.set('Could not save your targets. Try again.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private applyTargets(targets: GoalTargets): void {
+    const updated = DEFAULT_GOALS.map((goal) => ({ ...goal, target: targets[goal.key] }));
+    this.goals.set(updated);
+    this.draft.set(updated.map((goal) => ({ ...goal })));
   }
 
   private async loadAnalytics(): Promise<void> {
@@ -74,16 +125,24 @@ export class Goals {
     finally { this.busy.set(false); }
   }
 
-  private loadGoals(): Goal[] {
+  private readLegacyTargets(): Goal[] | null {
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem(GOALS_KEY) ?? 'null');
-      if (Array.isArray(stored) && stored.length === DEFAULT_GOALS.length) {
-        return DEFAULT_GOALS.map((fallback) => {
-          const item = stored.find((candidate: unknown) => !!candidate && typeof candidate === 'object' && (candidate as Goal).id === fallback.id) as Partial<Goal> | undefined;
-          return { ...fallback, target: Number.isFinite(item?.target) && Number(item?.target) > 0 ? Number(item?.target) : fallback.target };
-        });
-      }
-    } catch { /* use defaults */ }
-    return DEFAULT_GOALS.map((goal) => ({ ...goal }));
+      const stored: unknown = JSON.parse(localStorage.getItem('pulse.goals') ?? 'null');
+      if (!Array.isArray(stored)) return null;
+      let hasValidTarget = false;
+      const targets = DEFAULT_GOALS.map((fallback) => {
+        const item = stored.find((candidate) => candidate?.id === fallback.id);
+        if (!isTarget(item?.target)) return { ...fallback };
+        hasValidTarget = true;
+        return { ...fallback, target: item.target };
+      });
+      return hasValidTarget ? targets : null;
+    } catch {
+      return null;
+    }
   }
+}
+
+function isTarget(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 }

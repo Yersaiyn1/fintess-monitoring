@@ -1,20 +1,32 @@
 # Fitness Monitoring
 
-Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can see the data only if the user gave permission.
+- **Lecture:** Friday 09:00-12:00
+- **Group number and name:** Pending confirmation
+- **Team number:** 4
+- **Project name:** Fitness Monitoring
+
+| Student ID | GitHub username | My contribution |
+| --- | --- | --- |
+| 24B031904 | Pending confirmation | Pending member confirmation |
+| 24B032066 | [Yersaiyn1](https://github.com/Yersaiyn1) | [Database-backed device readings](https://github.com/Yersaiyn1/fintess-monitoring/commit/7b10cbe) and [goal saving](https://github.com/Yersaiyn1/fintess-monitoring/commit/389ffaf) |
+| 24B032044 | [tzhantemir](https://github.com/tzhantemir) | [Patient notifications and doctor access reminders](https://github.com/Yersaiyn1/fintess-monitoring/commit/b015e0c) |
+| 24B030288 |UnEnjoyerr| QA Engineer |
+| 24B032065 | [akhmet-tolegen07](https://github.com/akhmet-tolegen07) | [Doctor application and admin workflows](https://github.com/Yersaiyn1/fintess-monitoring/commit/7bcec1a) and [settings, profile, and goals](https://github.com/Yersaiyn1/fintess-monitoring/commit/526ff11) |
+
+Website for monitoring health data from a fitness band. The band measures heart rate, steps, calories and (optionally) blood pressure. The website saves each reading in a database and shows it to the user. A trainer can view a member's progress and readings while a connection is active, leave feedback, and assign training plans.
 
 > University team project, KBTU — Information Systems.
 
-## Features (MVP)
+## End-term demo status
 
-- [x] User registration and login (JWT, bcrypt)
-- [x] Workout tracking: start / stop, timer, activity types (Phase 2)
-- [x] Workout history with filters, details and weekly / monthly analytics (Phase 3)
-- [ ] Add and manage fitness bands
-- [ ] Receive and save readings (heart rate, steps, calories, blood pressure)
-- [ ] Dashboard with charts and reading history
-- [ ] User gives or removes access for a trainer
-- [ ] Trainer sees data only while access is active (read only)
-- [ ] Alert when average heart rate is above 100 bpm in the last 7 days
+| Component | Status | Evidence |
+| --- | --- | --- |
+| Five or more functions | Partly verified | Registration and login, weekly dashboard, manual reading entry/history, Health Connect import, workout start/stop, and workout history and analytics are present. Backend tests cover these flows. |
+| Multi-language | Implemented | The language switcher offers Kazakh, English, and Russian. |
+| Search | Implemented | Workout history supports activity type and date range filters. Trainers can search connected members by name or email. |
+| Admin panel | Partly verified | The admin queue supports reviewing verification documents and approving or rejecting trainer applications. Full verification requires a live administrator and applicant session. |
+
+[Project analysis and architecture](docs/project-overview.md) | [Use-case diagram](docs/use-case-diagram.md) | [ER diagram](docs/er-diagram.md) | [AI usage](AI_USAGE.md)
 
 ## Tech stack
 
@@ -42,7 +54,7 @@ fitness-monitoring/
 
 ## Database
 
-Five main tables: `Users`, `Devices`, `Health_Readings`, `Trainers`, `Trainer_Access` (bridge table for the M:N relation Users–Trainers), plus `Device_Models`.
+Core tables include `Users`, `Devices`, `Health_Readings`, `Workouts`, and `Trainers`. The coaching workflow uses `Trainer_Connection_Requests`, `Trainer_Access`, `Trainer_Member_Comments`, and `Trainer_Member_Plans`.
 
 Important rules:
 
@@ -85,13 +97,11 @@ uvicorn app.main:app --reload --port 8000
 
 # 2) Frontend ->  http://localhost:4200   (forwards /api to the backend, see frontend/proxy.conf.json)
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
-Demo login (after `seed.sql`): `alice@example.com` / `Demo1234`. Or just register a new account.
-Admin: demo.admin@example.com / PulseAdmin2026!
-Trainer: demo.trainer@example.com / PulseDoctor2026!
+Register a local demo member or use the fictional member credentials generated and printed on the first seed. Re-running the seed preserves existing passwords. Create a separate local account and promote it using the administrator steps below.
 
 Trainer applicants can submit qualifications for administrator review. For manual provisioning after applying migrations, run this from `backend/`:
 
@@ -159,7 +169,7 @@ For device reading entry, history, and deletion, see [Week 13 improvements](docs
 4. Applicants select **Trainer** on the login screen, open **Apply as a trainer**, and submit their qualification details, password, and verification files. Files are restricted to PDF/PNG/JPEG and stored under `backend/private/trainer-applications/`, outside the served frontend. They are not tracked by Git.
 5. The admin reviews the queue and files, then approves or rejects. Approval creates the trainer row with the applicant's password hash; the applicant can then use **Trainer** login.
 
-Members can request a connection from the **Trainer connections** panel on their dashboard. A trainer must accept before seeing health readings. Each accepted connection lasts 90 days, and either side can end it at any time.
+Members can request a connection from the **Trainer connections** panel on their dashboard. A trainer must accept before seeing health readings. Each accepted connection lasts 90 days, and either side can end it at any time. Trainers can review progress, leave feedback, and assign plans. Members can view feedback and mark plans complete.
 
 The application flow requires the latest database migrations and the `python-multipart` dependency. Protect and back up the private documents directory in deployment, and define an appropriate retention period for rejected applications before using this with real qualification documents.
 
@@ -169,11 +179,3 @@ The application flow requires the latest database migrations and the `python-mul
 2. Make small commits with clear messages.
 3. Open a Pull Request to `main`; at least one teammate reviews it.
 4. Do not push directly to `main`.
-
-## Team
-
-- Yersaiyn Tolegen (24B032066)
-- Bashlanov Alexandr (24B030288)
-- Tolegen Akhmet (24B032065)
-- Murat Madiyar (24B031904)
-- Taizhan Zhantemir (24B032044)

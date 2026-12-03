@@ -176,7 +176,40 @@
   gap: 10px;
 }
 .reading-form {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+}
+.reading-field {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.reading-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 4px;
+}
+.reading-stepper input {
+  appearance: textfield;
+  text-align: center;
+  padding-inline: 4px;
+}
+.reading-stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.reading-stepper button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.reading-stepper button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .sync input,
 .sync select {

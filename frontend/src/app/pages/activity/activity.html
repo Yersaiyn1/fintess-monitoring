@@ -58,16 +58,31 @@
     }
     @if (devices().length && enteringReading()) {
       <form class="reading-form" (ngSubmit)="saveReading()" ngNativeValidate>
-        <select [(ngModel)]="selectedDeviceId" name="deviceId" [attr.aria-label]="'Device' | t">
+        <select [(ngModel)]="selectedDeviceId" name="deviceId" [disabled]="savingReading()" [attr.aria-label]="'Device' | t">
           @for (device of devices(); track device.device_id) {
             <option [ngValue]="device.device_id">{{ device.model }} ({{ device.serial_number }})</option>
           }
         </select>
-        <input [(ngModel)]="heartRate" name="heartRate" type="number" min="30" max="220" [placeholder]="'Heart rate' | t" />
-        <input [(ngModel)]="steps" name="steps" type="number" min="0" [placeholder]="'Steps' | t" />
-        <input [(ngModel)]="calories" name="calories" type="number" min="0" step="0.1" [placeholder]="'Calories' | t" />
-        <input [(ngModel)]="bloodPressure" name="bloodPressure" maxlength="20" [placeholder]="'Blood pressure' | t" />
-        <button type="submit" class="action" [disabled]="savingReading()">{{ 'Save reading' | t }}</button>
+        @for (metric of readingMetrics; track metric.field) {
+          <div class="reading-field">
+            <label [for]="metric.field">{{ metric.label | t }}</label>
+            <div class="reading-stepper">
+              <button type="button" [attr.aria-label]="('Decrease' | t) + ' ' + (metric.label | t)"
+                [disabled]="savingReading() || (this[metric.field] ?? metric.min) <= metric.min"
+                (click)="adjustReading(metric, -1)">−</button>
+              <input [id]="metric.field" [(ngModel)]="this[metric.field]" [name]="metric.field" type="number"
+                [attr.min]="metric.min" [attr.max]="metric.max" [attr.step]="metric.field === 'calories' ? 0.1 : 1"
+                [disabled]="savingReading()" />
+              <button type="button" [attr.aria-label]="('Increase' | t) + ' ' + (metric.label | t)"
+                [disabled]="savingReading() || (metric.max !== null && (this[metric.field] ?? 0) >= metric.max)"
+                (click)="adjustReading(metric, 1)">+</button>
+            </div>
+          </div>
+        }
+        <label class="reading-field">{{ 'Blood pressure' | t }}
+          <input [(ngModel)]="bloodPressure" name="bloodPressure" maxlength="20" placeholder="120/80" [disabled]="savingReading()" />
+        </label>
+        <button type="submit" class="action" [disabled]="savingReading()">{{ (savingReading() ? 'Saving…' : 'Save reading') | t }}</button>
         <button type="button" class="action cancel" [disabled]="savingReading()" (click)="cancelReading()">{{ 'Cancel' | t }}</button>
       </form>
     }
