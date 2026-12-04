@@ -20,7 +20,8 @@ class TrainerAccessLogMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
 
         # Only log trainer-facing endpoints
-        if not request.url.path.startswith(TRAINER_ENDPOINT_PREFIX):
+        if (not request.url.path.startswith(TRAINER_ENDPOINT_PREFIX)
+                or request.method != "GET" or response.status_code != 200):
             return response
 
         authorization = request.headers.get("authorization", "")
@@ -31,14 +32,14 @@ class TrainerAccessLogMiddleware(BaseHTTPMiddleware):
             trainer_id = decode_access_token(token, expected_role="trainer")
             path_parts = request.url.path.strip("/").split("/")
             member_path = path_parts[:4] in (["api", "v1", "trainer", "members"], ["api", "v1", "trainer", "patients"])
-            user_id = int(path_parts[4]) if len(path_parts) == 6 and member_path and path_parts[5] == "readings" else None
+            user_id = int(path_parts[4]) if len(path_parts) == 6 and member_path and path_parts[5] in ("readings", "progress") else None
         except (ValueError, IndexError):
             return response
 
         if trainer_id is None or user_id is None:
             return response
 
-        result_str = "GRANTED" if response.status_code < 400 else "DENIED"
+        result_str = "GRANTED"
 
         try:
             async with AsyncSessionLocal() as session:

@@ -1,0 +1,5 @@
+# Trainer Access History
+
+Members can inspect recorded access attempts at `/access-history` (link from Notifications). The read-only API is `GET /api/v1/access-history`. It derives the member ID from the authenticated member token, joins existing `Access_Log` and `Trainers`, supports name, UTC date range and access result filters, and returns up to 100 records per page. No new database migration is required. The middleware records successful readings and progress requests; the access dependency records denied permission checks for existing members. Legacy generic audit entries are shown as access checks. This is not a comprehensive audit of every trainer action; successful log writes are best-effort, and historical events that were never logged cannot be reconstructed.
+
+Run `python -m pytest tests/test_access_history.py -q` from `backend`, followed by the full suite, and `npm run build` from `frontend`. To demonstrate, connect a local member and trainer, view member progress as the trainer, then open Notifications > Trainer Access History as the member. Use another member to verify isolation. Do not seed or manipulate the production database for the demo.
