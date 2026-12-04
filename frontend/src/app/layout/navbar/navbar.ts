@@ -72,6 +72,10 @@ export class Navbar {
       } catch { /* The full inbox remains available if marking the item fails. */ }
     }
     this.closeNotifications();
+    if (item.kind === 'achievement') {
+      await this.router.navigateByUrl('/goals');
+      return;
+    }
     await this.router.navigateByUrl(item.kind === 'trainer_feedback' ? '/dashboard' : '/notifications');
   }
 

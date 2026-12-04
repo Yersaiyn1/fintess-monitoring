@@ -24,6 +24,7 @@
           <span class="notification-icon" [class.feedback]="item.kind === 'trainer_feedback'" aria-hidden="true">{{ item.kind === 'trainer_feedback' ? '✦' : '◷' }}</span>
           <div class="notification-content"><div class="notification-title"><h3>{{ (item.kind === 'trainer_access' ? 'Trainer access reminder' : item.title) | t }}</h3>@if (!item.is_read) { <span class="unread-dot" [attr.aria-label]="'Unread' | t"></span> }</div>
             @if (item.kind === 'trainer_access') { <p>{{ 'Trainer access for' | t }} {{ item.title }} {{ 'expires in' | t }} {{ item.days_remaining }} {{ (item.days_remaining === 1 ? 'day' : 'days') | t }}.</p> }
+            @else if (item.kind === 'achievement') { <p>{{ item.message | t }}</p> }
             @else { <p>{{ item.message }}</p> }
             <time>{{ item.created_at | date:'medium' }}</time>
           </div>
@@ -31,7 +32,7 @@
           @else { <button class="mark-one" [disabled]="busy()" (click)="mark(item)">{{ 'Mark as read' | t }}</button> }
         </article>
       } @empty {
-        <div class="empty"><app-icon name="bell" [size]="86" /><h3>{{ unreadOnly() ? ('No unread notifications.' | t) : ('No notifications yet.' | t) }}</h3><p>{{ 'Trainer feedback and access reminders will appear here.' | t }}</p></div>
+        <div class="empty"><app-icon name="bell" [size]="86" /><h3>{{ unreadOnly() ? ('No unread notifications.' | t) : ('No notifications yet.' | t) }}</h3><p>{{ 'Achievements, trainer feedback and access reminders will appear here.' | t }}</p></div>
       }
     </div>
   }

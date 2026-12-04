@@ -22,9 +22,10 @@
               @for (item of notificationPreview(); track item.notification_id) {
                 <button class="notification-preview" type="button" [class.unread]="!item.is_read" (click)="openNotification(item)">
                   <span class="preview-dot" [class.feedback]="item.kind === 'trainer_feedback'"></span>
-                  <span class="preview-copy"><strong>{{ (item.kind === 'trainer_feedback' ? 'Trainer feedback' : 'Trainer access reminder') | t }}</strong>
-                    @if (item.kind === 'trainer_feedback') { <span>{{ item.message }}</span> }
-                    @else { <span>{{ 'Trainer access for' | t }} {{ item.title }} {{ 'expires in' | t }} {{ item.days_remaining }} {{ (item.days_remaining === 1 ? 'day' : 'days') | t }}.</span> }
+                  <span class="preview-copy"><strong>{{ (item.kind === 'trainer_access' ? 'Trainer access reminder' : item.title) | t }}</strong>
+                    @if (item.kind === 'trainer_access') { <span>{{ 'Trainer access for' | t }} {{ item.title }} {{ 'expires in' | t }} {{ item.days_remaining }} {{ (item.days_remaining === 1 ? 'day' : 'days') | t }}.</span> }
+                    @else if (item.kind === 'achievement') { <span>{{ item.message | t }}</span> }
+                    @else { <span>{{ item.message }}</span> }
                     <small>{{ item.created_at | date:'short' }}</small>
                   </span>
                 </button>

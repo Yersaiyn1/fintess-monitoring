@@ -13,7 +13,7 @@ export interface Reminder {
 
 export interface InboxNotification {
   notification_id: string;
-  kind: 'trainer_access' | 'trainer_feedback';
+  kind: 'trainer_access' | 'trainer_feedback' | 'achievement';
   title: string;
   message: string;
   created_at: string;

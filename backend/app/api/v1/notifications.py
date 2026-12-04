@@ -8,11 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.models.member_achievement import MemberAchievement
 from app.models.trainer import Trainer
 from app.models.trainer_access import TrainerAccess
 from app.models.user import User
 from app.models.trainer_member_comment import TrainerMemberComment
 from app.schemas.trainer_connection import InboxNotification
+from app.services.achievements import ACHIEVEMENT_TITLES, member_achievements
+from app.services.workouts import aware
 
 router = APIRouter()
 
@@ -56,7 +59,19 @@ async def notification_inbox(user: User = Depends(get_current_user), db: AsyncSe
         )
         for comment, trainer_name in feedback.all()
     )
-    return sorted(items, key=lambda item: item.created_at, reverse=True)
+    items.extend(
+        InboxNotification(
+            notification_id=f"achievement-{achievement.code}",
+            kind="achievement",
+            title="Achievement unlocked",
+            message=ACHIEVEMENT_TITLES[achievement.code],
+            created_at=achievement.created_at,
+            is_read=achievement.read_at is not None,
+        )
+        for achievement in await member_achievements(db, user.user_id)
+        if achievement.code in ACHIEVEMENT_TITLES
+    )
+    return sorted(items, key=lambda item: aware(item.created_at), reverse=True)
 
 
 @router.post("/inbox/read-all", status_code=204)
@@ -70,11 +85,28 @@ async def mark_inbox_read(user: User = Depends(get_current_user), db: AsyncSessi
     )
     await db.execute(update(TrainerAccess).where(*due_permissions(user.user_id, today))
                      .values(reminder_read_for=TrainerAccess.access_end))
+    await db.execute(
+        update(MemberAchievement)
+        .where(MemberAchievement.user_id == user.user_id, MemberAchievement.read_at.is_(None))
+        .values(read_at=now)
+    )
     await db.commit()
 
 
 @router.post("/inbox/{notification_id}/read", status_code=204)
 async def mark_inbox_item_read(notification_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    if notification_id.startswith("achievement-"):
+        code = notification_id.removeprefix("achievement-")
+        result = await db.execute(
+            update(MemberAchievement)
+            .where(MemberAchievement.user_id == user.user_id, MemberAchievement.code == code)
+            .values(read_at=func.coalesce(MemberAchievement.read_at, func.now()))
+            .returning(MemberAchievement.code)
+        )
+        if result.scalar_one_or_none() is None:
+            raise HTTPException(404, "Notification not found.")
+        await db.commit()
+        return
     if notification_id.startswith("feedback-"):
         try:
             comment_id = int(notification_id.removeprefix("feedback-"))
