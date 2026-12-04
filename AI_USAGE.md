@@ -16,3 +16,7 @@ ChatGPT assisted with the reminder API, database migration, Angular integration,
 
 On 4 December, I verified Trainer Access History locally. All 4 feature-specific tests passed, and the backend suite returned 52 passed and 1 skipped. The Angular production build completed successfully. I also manually checked access logging, search, filters, and separation of member data.
 
+### 24B030288 - Localisation, Mobile UI fixes, Drafts of readable ToDo Lists.
+Github Copilot assisted with making localization changes, provided fast and deep translations into two languages.
+After finding out about layering of different UI elements on small devices, it also helped to fix and move the elements around to get rid of the problems arising.
+Gemini assisted with the drafts of todo lists after writing raw main todo list locally, at the end it provided the md file with instructions and detailed problems that had been found to be fixed.
