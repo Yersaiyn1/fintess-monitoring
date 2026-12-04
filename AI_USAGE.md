@@ -1,8 +1,8 @@
 # AI usage
 
-| AI tool | Used for | What was checked or changed |
-| --- | --- | --- |
-| OpenAI Codex | Drafted the BIS group report, project analysis, diagrams, and README updates. | Checked the report against the supplied template. Compared behavior claims with source files, schema, and Git history. Ran the Angular build and backend suite. Recorded the doctor-access test failures and the language and search gaps. |
+|AI tool|Used for|What was checked or changed|
+|-|-|-|
+|OpenAI Codex|Drafted the BIS group report, project analysis, diagrams, and README updates.|Checked the report against the supplied template. Compared behavior claims with source files, schema, and Git history. Ran the Angular build and backend suite. Recorded the doctor-access test failures and the language and search gaps.|
 
 This entry covers the end-term preparation session. Team members should add their earlier AI use and describe the checks or edits they personally performed.
 
@@ -13,3 +13,6 @@ For Week 14, Codex implemented account-backed goals, activity validation, mobile
 ### 24B032044 — Member notifications and trainer access history
 
 ChatGPT assisted with the reminder API, database migration, Angular integration, tests, debugging the local PostgreSQL timezone error, and drafting the trainer access history changes and individual report. On 27 November, I ran the local site with Alice and Bob, corrected the local connection settings, and ran 15 targeted tests and the full backend suite (46 passed, 1 skipped) on the earlier doctor-based version. The trainer-history patch was prepared with AI assistance; its current-version test and browser results must be recorded after local verification.
+
+On 4 December, I verified Trainer Access History locally. All 4 feature-specific tests passed, and the backend suite returned 52 passed and 1 skipped. The Angular production build completed successfully. I also manually checked access logging, search, filters, and separation of member data.
+
