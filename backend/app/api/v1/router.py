@@ -7,7 +7,10 @@ from fastapi import APIRouter
 
 from app.api.v1 import admin, analytics, auth, connections, dashboard, notifications, sync, trainer, trainer_applications, workouts
 
+from app.api.v1 import access_history
+
 api_router = APIRouter()
+api_router.include_router(access_history.router, prefix="/access-history", tags=["access history"])
 api_router.include_router(notifications.router, prefix="/notifications", tags=["notifications"])
 
 # Baseline + Phase 1 (auth, dashboard)

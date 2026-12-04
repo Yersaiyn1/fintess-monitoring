@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, func
@@ -81,6 +81,7 @@ async def get_current_trainer(
 
 async def get_verified_trainer(
     user_id: int,
+    request: Request,
     trainer: Trainer = Depends(get_current_trainer),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -103,14 +104,10 @@ async def get_verified_trainer(
     access = result.scalar_one_or_none()
     if access is None:
         # Log the denied attempt
-        log_entry = AccessLog(
-            trainer_id=trainer.trainer_id,
-            user_id=user_id,
-            endpoint="<checked_in_dep>",
-            result="DENIED",
-        )
-        db.add(log_entry)
-        await db.commit()
+        if await db.get(User, user_id) is not None:
+            db.add(AccessLog(trainer_id=trainer.trainer_id, user_id=user_id,
+                             endpoint=request.url.path, result="DENIED"))
+            await db.commit()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Trainer does not have active access to this member's data.",

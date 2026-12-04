@@ -67,6 +67,7 @@ export const routes: Routes = [
         title: 'Notifications',
         loadComponent: () => import('./pages/notifications/notifications').then(m => m.Notifications),
       },
+      { path: 'access-history', title: 'Trainer Access History', loadComponent: () => import('./pages/access-history/access-history').then(m => m.AccessHistory) },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
