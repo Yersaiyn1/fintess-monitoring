@@ -24,7 +24,7 @@ Gemini assisted with the drafts of todo lists after writing raw main todo list l
 
 ### 24B032065 - Fitness monitoring and trainer coaching
 
-ChatGPT/Codex assisted my individual contributions to the Fitness Monitoring project. I described the requested behavior, reviewed the generated changes, and gave iterative feedback on the interface and workflows. My work, recorded in commits under `akhmet-tolegen07`, covered the Angular frontend and FastAPI backend:
+ChatGPT/Codex and Claude assisted my individual contributions to the Fitness Monitoring project. I described the requested behavior, reviewed the generated changes, and gave iterative feedback on the interface and workflows. My work, recorded in commits under `akhmet-tolegen07`, covered the Angular frontend and FastAPI backend:
 
 - Connected the frontend to the backend and added workout activity tracking, history, and analytics.
 - Added member settings, profile editing, and goals-related screens and preferences.
