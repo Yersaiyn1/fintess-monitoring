@@ -20,6 +20,7 @@ from app.models.trainer_member_comment import TrainerMemberComment  # noqa: F401
 from app.models.trainer_member_plan import TrainerMemberPlan  # noqa: F401
 from app.models.trainer_member_task import TrainerMemberTask  # noqa: F401
 from app.models.trainer_member_plan_completion import TrainerMemberPlanCompletion  # noqa: F401
+from app.models.member_achievement import MemberAchievement  # noqa: F401
 
 # Phase 3 — History & Analytics:    (no new tables; index added by migration 0017)
 # Phase 4 — Goals & Settings:       (add goal / user_settings models here)
