@@ -1,6 +1,7 @@
 <section class="inbox" [attr.aria-label]="'Notifications' | t" [attr.aria-busy]="busy()">
   <header class="inbox-heading">
     <h2>{{ 'Notifications' | t }}</h2>
+    <a routerLink="/access-history">{{ 'Trainer Access History' | t }}</a>
     <a class="inbox-settings" routerLink="/settings" [attr.aria-label]="'Settings' | t"><app-icon name="settings" [size]="23" /></a>
   </header>
   @if (items().length > 0) {

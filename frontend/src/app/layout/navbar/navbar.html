@@ -36,6 +36,9 @@
         </section>
       }
     </div>
+    <a class="icon-btn settings-link" routerLink="/settings" [attr.aria-label]="'Settings' | t" [title]="'Settings' | t">
+      <app-icon name="settings" [size]="20" />
+    </a>
     <a class="user" routerLink="/profile" [attr.aria-label]="'Open profile' | t">
       <span class="avatar" aria-hidden="true">{{ auth.initials() }}</span>
       <span class="who">{{ auth.user()?.fullName }}</span>
